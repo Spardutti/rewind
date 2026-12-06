@@ -1,0 +1,81 @@
+import json
+import os
+import re
+import sqlite3
+from pathlib import Path
+
+SCHEMA_VERSION = 1
+CAMEL = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+")
+IDENT = re.compile(r"\b\w*[a-z][A-Z]\w*\b")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, session TEXT, size INT, offset INT, head TEXT);
+CREATE TABLE IF NOT EXISTS sessions(
+  id TEXT PRIMARY KEY, repo TEXT, cwd TEXT, branch TEXT, started TEXT, ended TEXT,
+  title TEXT, first_prompt TEXT, files TEXT DEFAULT '[]', prs TEXT DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS notes(name TEXT PRIMARY KEY, session TEXT, ts TEXT, text TEXT);
+CREATE TABLE IF NOT EXISTS note_reads(session TEXT, name TEXT, PRIMARY KEY(session, name));
+CREATE TABLE IF NOT EXISTS repos(cwd TEXT PRIMARY KEY, repo TEXT);
+CREATE VIRTUAL TABLE IF NOT EXISTS messages USING fts5(
+  text, words, session UNINDEXED, ts UNINDEXED, role UNINDEXED);
+"""
+
+
+def db_path():
+    default = Path.home() / ".local/share/rewind/rewind.db"
+    return Path(os.environ.get("REWIND_DB", default))
+
+
+def connect():
+    path = db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not path.exists()
+    db = sqlite3.connect(path, timeout=5)
+    if fresh:
+        os.chmod(path, 0o600)
+    db.execute("PRAGMA journal_mode=WAL")
+    if db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+        db.executescript(SCHEMA)
+        db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+    return db
+
+
+def split_words(text):
+    """Camel-case parts of identifiers, so `detector` finds `NewDetectorConfig`."""
+    return " ".join(" ".join(CAMEL.findall(ident)) for ident in IDENT.findall(text))
+
+
+def forget(db, session):
+    for table in ("messages", "notes", "note_reads"):
+        db.execute(f"DELETE FROM {table} WHERE session=?", (session,))
+    db.execute("DELETE FROM sessions WHERE id=?", (session,))
+
+
+def merged(old_json, new):
+    return json.dumps(sorted(set(json.loads(old_json or "[]")) | new))
+
+
+def save(db, session, repo, chunk):
+    old = db.execute("SELECT files, prs FROM sessions WHERE id=?", (session,)).fetchone() or ("[]", "[]")
+    db.execute(
+        """INSERT INTO sessions(id, repo, cwd, branch, started, ended, title, first_prompt, files, prs)
+           VALUES(?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(id) DO UPDATE SET
+             repo=coalesce(nullif(excluded.repo,''), repo), cwd=coalesce(nullif(excluded.cwd,''), cwd),
+             branch=coalesce(nullif(excluded.branch,''), branch), started=coalesce(started, excluded.started),
+             ended=coalesce(nullif(excluded.ended,''), ended), title=coalesce(nullif(excluded.title,''), title),
+             first_prompt=coalesce(nullif(first_prompt,''), excluded.first_prompt),
+             files=excluded.files, prs=excluded.prs""",
+        (session, repo, chunk.cwd, chunk.branch, chunk.first_ts or None, chunk.last_ts,
+         chunk.title, chunk.first_prompt, merged(old[0], chunk.files), merged(old[1], chunk.prs)),
+    )
+    db.executemany(
+        "INSERT INTO messages(text, words, session, ts, role) VALUES(?,?,?,?,?)",
+        [(text, split_words(text), session, ts, role) for ts, role, text in chunk.messages],
+    )
+    for name, text in chunk.notes_written.items():
+        db.execute("INSERT OR REPLACE INTO notes VALUES(?,?,?,?)", (name, session, chunk.last_ts, text))
+        db.execute("INSERT INTO messages(text, words, session, ts, role) VALUES(?,?,?,?,?)",
+                   (text, split_words(text), session, chunk.last_ts, "handoff"))
+    db.executemany("INSERT OR IGNORE INTO note_reads VALUES(?,?)",
+                   [(session, name) for name in chunk.notes_read])

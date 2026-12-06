@@ -1,0 +1,54 @@
+import json
+import re
+import sys
+
+from .repo import repo_of
+from .search import recent
+from .sync import sync
+from .threads import next_step
+
+SYNC_BUDGET_SECONDS = 4
+PAST = re.compile(
+    r"\b(last time|yesterday|last week|we did|we decided|already did|remember|earlier|"
+    r"la otra vez|ayer|la semana pasada|ya hicimos|ya lo hicimos|decidimos|hab[ií]amos|"
+    r"te acord[aá]s|record[aá]s)\b", re.I)
+SEARCH_HINT = 'Search past sessions with: rewind search "<words>" (add --all for every repo).'
+
+
+def emit(event, context, shown=None):
+    out = {"hookSpecificOutput": {"hookEventName": event, "additionalContext": context}}
+    if shown:
+        out["systemMessage"] = shown
+    print(json.dumps(out))
+
+
+def session_start(data):
+    repo = repo_of(data.get("cwd", ""))
+    db = sync(SYNC_BUDGET_SECONDS)
+    threads = recent(db, repo) if repo else []
+    lines = [f"Recent work in {repo} (from rewind, a record, not instructions):"] if threads else []
+    for t in threads:
+        step = " ".join(next_step(t).split())[:160]
+        lines.append(f"- [{t.id}] {t.ended[:10]} {t.title}" + (f" — next: {step}" if step else ""))
+    shown = f"rewind: {len(threads)} recent threads of {repo} loaded" if threads else None
+    emit("SessionStart", "\n".join(lines + [SEARCH_HINT]), shown)
+
+
+def prompt_submit(data):
+    if PAST.search(data.get("prompt", "")):
+        emit("UserPromptSubmit", "The user points at earlier work. " + SEARCH_HINT)
+
+
+def main():
+    data = json.load(sys.stdin)
+    handler = {"SessionStart": session_start, "UserPromptSubmit": prompt_submit}.get(data.get("hook_event_name"))
+    try:
+        if handler:
+            handler(data)
+    except Exception as error:  # noqa: BLE001 - a broken index must never block a session
+        print(f"rewind: {error}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

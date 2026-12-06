@@ -1,0 +1,5 @@
+{
+  "name": "rewind",
+  "owner": { "name": "spardutti" },
+  "plugins": [{ "name": "rewind", "source": "./", "description": "Searchable memory of past Claude Code sessions." }]
+}
