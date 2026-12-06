@@ -10,7 +10,7 @@ def test_connect_makes_a_private_wal_database(ws):
     db = connect()
     assert stat.S_IMODE(os.stat(db_path()).st_mode) == 0o600
     assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-    assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert db.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 def test_sync_creates_missing_folders_for_the_database(ws, tmp_path, monkeypatch):

@@ -4,7 +4,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 TABLES = ("files", "sessions", "notes", "note_reads", "repos", "messages")
 CAMEL = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+")
 IDENT = re.compile(r"\b\w*[a-z][A-Z]\w*\b")

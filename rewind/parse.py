@@ -25,6 +25,7 @@ class Chunk:
     prs: set = field(default_factory=set)
     notes_written: dict = field(default_factory=dict)
     notes_read: set = field(default_factory=set)
+    records: list = field(default_factory=list)
 
 
 def clean(text):
@@ -101,6 +102,7 @@ def parse_lines(lines):
             continue
         if not isinstance(rec, dict):
             continue
+        chunk.records.append(rec)
         try:
             on_record(chunk, rec)
         except (AttributeError, TypeError):  # a record shaped unlike any seen so far

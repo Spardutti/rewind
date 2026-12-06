@@ -4,6 +4,7 @@ import os
 import time
 from pathlib import Path
 
+from . import archive
 from .parse import parse_lines
 from .repo import cached_repo
 from .store import connect, db_path, forget, save
@@ -47,16 +48,30 @@ def sync_file(db, path):
     session, head = path.stem, head_hash(path)
     if row and row[0] == size and row[2] == head:
         return
-    offset = row[1] if row and size >= row[1] and row[2] == head else 0
-    if offset == 0:
+    start = row[1] if row and size >= row[1] and row[2] == head else 0
+    if start == 0:
         forget(db, session)
-    lines, offset = read_complete_lines(path, offset)
+    lines, end = read_complete_lines(path, start)
     chunk = parse_lines(lines)
     if not row and not chunk.cwd:
         return
-    repo = cached_repo(db, chunk.cwd) if chunk.cwd else ""
-    save(db, session, repo, chunk)
-    db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?)", (str(path), session, size, offset, head))
+    archive.write(session, chunk.records, append=start > 0)
+    index(db, session, chunk)
+    db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?)", (str(path), session, size, end, head))
+
+
+def index(db, session, chunk):
+    save(db, session, cached_repo(db, chunk.cwd) if chunk.cwd else "", chunk)
+
+
+def sync_archived(db, path):
+    """A session whose transcript is gone, rebuilt from rewind's own copy."""
+    if db.execute("SELECT 1 FROM files WHERE path=?", (str(path),)).fetchone():
+        return
+    session = archive.session_of(path)
+    forget(db, session)
+    index(db, session, parse_lines(archive.read(path)))
+    db.execute("INSERT INTO files VALUES(?,?,?,?,?)", (str(path), session, 0, 0, "archive"))
 
 
 def sync(budget_seconds=None):
@@ -68,12 +83,14 @@ def sync(budget_seconds=None):
         except BlockingIOError:
             return db
         deadline = time.monotonic() + budget_seconds if budget_seconds else None
-        for path in transcripts():
+        live = transcripts()
+        jobs = [(sync_file, p) for p in live] + [(sync_archived, p) for p in archive.orphans({p.stem for p in live})]
+        for job, path in jobs:
             if deadline and time.monotonic() > deadline:
                 break
             try:
                 with db:
-                    sync_file(db, path)
+                    job(db, path)
             except FileNotFoundError:  # Claude Code's cleanup can delete a transcript mid-sync
                 continue
     return db

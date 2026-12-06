@@ -32,8 +32,11 @@ like "la otra vez" or "last time" gets a reminder to search.
 One SQLite file at `~/.local/share/rewind/rewind.db` (mode 0600). It keeps your
 messages, Claude's replies, the commands it ran and every saved note. It skips
 thinking, tool output and subagent chats. Secrets that look like tokens are redacted.
-The index catches up when a chat starts or a search runs; it is rebuilt from the
-transcripts if deleted.
+The index catches up when a chat starts or a search runs.
+
+It also keeps a small gzip copy of those parts in `~/.local/share/rewind/archive/`
+(about 30 MB for 480 chats). When Claude Code deletes an old chat, the index is rebuilt
+from that copy, so nothing already indexed is lost.
 
 ## Test
 
