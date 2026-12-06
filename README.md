@@ -1,7 +1,8 @@
 # rewind
 
-Searchable memory of past Claude Code sessions. Chats joined by a handoff note
-become one **thread**, so a search returns the whole piece of work, not six fragments.
+Searchable memory of past Claude Code sessions. When a chat reads a note an earlier
+chat wrote under `.claude/handoffs/`, both become one **thread**, so a search returns
+the whole piece of work, not six fragments.
 
 ## Install
 
@@ -19,7 +20,7 @@ Claude runs these itself:
 
 ```sh
 rewind search "great axe"        # top 5 threads in this repo; --all for every repo
-rewind show e1d68893             # a thread's chats, PRs, files and handoff decisions
+rewind show e1d68893             # a thread's chats, PRs, files and decisions
 rewind read e1d68893 "two axes"  # messages around those words in one chat
 rewind recent                    # latest threads in this repo
 ```
@@ -30,7 +31,7 @@ like "la otra vez" or "last time" gets a reminder to search.
 ## What it keeps
 
 One SQLite file at `~/.local/share/rewind/rewind.db` (mode 0600). It keeps your
-messages, Claude's replies, the commands it ran and every handoff note. It skips
+messages, Claude's replies, the commands it ran and every saved note. It skips
 thinking, tool output and subagent chats. Secrets that look like tokens are redacted.
 The index catches up when a chat starts or a search runs; it is rebuilt from the
 transcripts if deleted.
