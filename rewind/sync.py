@@ -18,7 +18,14 @@ def projects_dir():
 def transcripts():
     """Main sessions only: subagent transcripts sit one folder deeper."""
     files = (p for p in projects_dir().glob("*/*.jsonl") if not p.parent.name.startswith("-tmp"))
-    return sorted(files, key=lambda p: p.stat().st_mtime, reverse=True)
+    return sorted(files, key=mtime, reverse=True)
+
+
+def mtime(path):
+    try:
+        return path.stat().st_mtime
+    except FileNotFoundError:
+        return 0
 
 
 def head_hash(path):
@@ -64,6 +71,9 @@ def sync(budget_seconds=None):
         for path in transcripts():
             if deadline and time.monotonic() > deadline:
                 break
-            with db:
-                sync_file(db, path)
+            try:
+                with db:
+                    sync_file(db, path)
+            except FileNotFoundError:  # Claude Code's cleanup can delete a transcript mid-sync
+                continue
     return db

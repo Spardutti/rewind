@@ -61,9 +61,15 @@ def test_parse_edit_tools_record_the_file(name, key):
     assert parse(assistant([tool(name, **{key: "/r/a.py"})])).files == {"/r/a.py"}
 
 
-def test_parse_records_without_a_message_are_harmless():
-    chunk = parse({"type": "user"}, {"type": "assistant", "message": {"content": None}})
-    assert (chunk.messages, chunk.files) == ([], set())
+@pytest.mark.parametrize("odd", [
+    {"type": "user"}, {"type": "user", "message": None}, {"type": "assistant", "message": {"content": None}},
+    {"type": "assistant", "message": {"content": ["not a block"]}},
+    {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": "x"}]}},
+    {"type": "assistant", "message": {"content": [tool("Write", file_path="/r/.claude/handoffs/n.md", content=None)]}},
+], ids=["no message", "null message", "null content", "string block", "string input", "null note"])
+def test_parse_odd_record_is_skipped_and_the_rest_kept(odd):
+    chunk = parse(odd, user("after"))
+    assert [m[2] for m in chunk.messages] == ["after"]
 
 
 def test_parse_edit_without_a_path_records_nothing():

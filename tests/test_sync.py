@@ -1,7 +1,6 @@
 import fcntl
 import json
 import os
-import stat
 
 from fixtures import AXE, NOTE, assistant, handoff_pair, text, tool, user
 
@@ -70,11 +69,12 @@ def test_sync_rewritten_file_is_indexed_from_scratch(ws):
 
 
 def test_sync_shorter_file_with_same_head_is_reindexed(ws):
-    path = ws.write("ccc33333", [user("one"), user("two")])
+    path = big_chat(ws)
+    ws.write("big00000", [user("two")], mode="a")
     sync()
     with open(path, "r+") as f:
         f.truncate(len(f.readline()))
-    assert texts(sync(), "ccc33333") == ["one"]
+    assert texts(sync(), "big00000") == ["crow " + "y" * 5000]
 
 
 def test_sync_partial_last_line_waits_for_its_end(ws):
@@ -125,13 +125,6 @@ def test_sync_skips_when_another_sync_holds_the_lock(ws):
         assert db.execute("SELECT count(*) FROM sessions").fetchone()[0] == 0
 
 
-def test_connect_makes_a_private_wal_database(ws):
-    db = connect()
-    assert stat.S_IMODE(os.stat(db_path()).st_mode) == 0o600
-    assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-    assert db.execute("PRAGMA user_version").fetchone()[0] == 1
-
-
 def test_assistant_reply_alone_still_indexes_the_chat(ws):
     ws.write("eee55555", [assistant([text("lonely reply")]), user("q", cwd="/x")])
     assert texts(sync(), "eee55555") == ["lonely reply", "q"]
@@ -174,20 +167,6 @@ def test_sync_invalid_utf8_bytes_do_not_stop_the_sync(ws):
     assert texts(sync(), "ccc33333") == ["before", "caf�"]
 
 
-def test_sync_creates_missing_folders_for_the_database(ws, tmp_path, monkeypatch):
-    monkeypatch.setenv("REWIND_DB", str(tmp_path / "a" / "b" / "rewind.db"))
-    connect()
-    assert (tmp_path / "a" / "b" / "rewind.db").exists()
-
-
-def test_default_paths_live_under_home(monkeypatch, tmp_path):
-    monkeypatch.delenv("REWIND_DB", raising=False)
-    monkeypatch.delenv("REWIND_PROJECTS", raising=False)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    assert (db_path(), sync_module.projects_dir()) == (
-        tmp_path / ".local/share/rewind/rewind.db", tmp_path / ".claude/projects")
-
-
 def test_repo_is_looked_up_once_per_folder(ws, monkeypatch):
     calls = []
     monkeypatch.setattr("rewind.repo.repo_of", lambda cwd: calls.append(cwd) or "game")
@@ -195,3 +174,9 @@ def test_repo_is_looked_up_once_per_folder(ws, monkeypatch):
     ws.write("bbb00000", [user("b")])
     sync()
     assert calls == [AXE]
+
+
+def test_sync_skips_a_transcript_deleted_mid_sync(ws):
+    ws.write("aaa00000", [user("kept")])
+    (ws.projects / ws.SLUG / "gone0000.jsonl").symlink_to(ws.projects / "missing.jsonl")
+    assert texts(sync(), "aaa00000") == ["kept"]

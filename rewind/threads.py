@@ -24,10 +24,11 @@ class Thread:
 
 
 def links(db):
-    """Writer → reader pairs: a session that wrote a handoff note, and the one that picked it up."""
+    """Writer → reader pairs in one repo: a session that wrote a handoff note, and the one that picked it up."""
     return db.execute(
         """SELECT notes.session, note_reads.session FROM notes JOIN note_reads USING(name)
-           WHERE notes.session != note_reads.session""").fetchall()
+           JOIN sessions writer ON writer.id = notes.session JOIN sessions reader ON reader.id = note_reads.session
+           WHERE notes.session != note_reads.session AND writer.repo = reader.repo""").fetchall()
 
 
 def chains(db):

@@ -27,6 +27,24 @@ def test_search_note_opened_later_joins_the_same_thread(ws):
     assert search(sync(), "axe")[0][0].sessions == ["aaa11111", "bbb22222", "ggg77777"]
 
 
+def test_search_same_note_name_in_two_repos_stays_apart(ws):
+    write = lambda sid, cwd, ts: ws.write(sid, [user("crow", ts=ts, cwd=cwd), assistant(
+        [tool("Write", file_path="/r/.claude/handoffs/plan.md", content="crow")], ts=ts)], slug=sid)
+    write("aaa00000", "/home/u/.herdr/worktrees/game/x", "2026-12-01T09:00:00Z")
+    chat(ws, "bbb00000", "Read .claude/handoffs/plan.md and continue.", ts="2026-12-02T09:00:00Z")
+    write("ccc00000", "/home/u/.herdr/worktrees/shop/x", "2026-12-03T09:00:00Z")
+    assert sorted(t.sessions for t, _ in search(sync(), "crow")) == [["aaa00000", "bbb00000"], ["ccc00000"]]
+
+
+def test_search_hit_cut_keeps_a_strong_note_behind_many_commands(ws):
+    noise = [tool("Bash", command=f"echo crow {n}") for n in range(320)]
+    ws.write("aaa00000", [user("x", ts="2026-12-01T09:00:00Z"), assistant(noise)], slug="a")
+    ws.write("bbb00000", [user("y", ts="2026-12-02T09:00:00Z"), assistant(
+        [tool("Write", file_path="/r/.claude/handoffs/n.md", content="the crow " + "plan word " * 6)])],
+        slug="b")
+    assert sorted(ids(search(sync(), "crow"))) == ["aaa00000", "bbb00000"]
+
+
 def test_search_writer_reading_its_own_note_is_not_a_link(ws):
     ws.write("aaa11111", [user("x"), assistant([tool("Write", file_path="/r/.claude/handoffs/n.md", content="axe"),
                                                 tool("Read", file_path="/r/.claude/handoffs/n.md")])])

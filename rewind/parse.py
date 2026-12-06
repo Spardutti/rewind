@@ -99,6 +99,10 @@ def parse_lines(lines):
             rec = json.loads(line)
         except ValueError:
             continue
-        if isinstance(rec, dict):
+        if not isinstance(rec, dict):
+            continue
+        try:
             on_record(chunk, rec)
+        except (AttributeError, TypeError):  # a record shaped unlike any seen so far
+            continue
     return chunk

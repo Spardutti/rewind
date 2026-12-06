@@ -4,7 +4,8 @@ import re
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+TABLES = ("files", "sessions", "notes", "note_reads", "repos", "messages")
 CAMEL = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+")
 IDENT = re.compile(r"\b\w*[a-z][A-Z]\w*\b")
 
@@ -13,7 +14,7 @@ CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, session TEXT, size INT, 
 CREATE TABLE IF NOT EXISTS sessions(
   id TEXT PRIMARY KEY, repo TEXT, cwd TEXT, branch TEXT, started TEXT, ended TEXT,
   title TEXT, first_prompt TEXT, files TEXT DEFAULT '[]', prs TEXT DEFAULT '[]');
-CREATE TABLE IF NOT EXISTS notes(name TEXT PRIMARY KEY, session TEXT, ts TEXT, text TEXT);
+CREATE TABLE IF NOT EXISTS notes(name TEXT, session TEXT, ts TEXT, text TEXT, PRIMARY KEY(session, name));
 CREATE TABLE IF NOT EXISTS note_reads(session TEXT, name TEXT, PRIMARY KEY(session, name));
 CREATE TABLE IF NOT EXISTS repos(cwd TEXT PRIMARY KEY, repo TEXT);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages USING fts5(
@@ -21,20 +22,28 @@ CREATE VIRTUAL TABLE IF NOT EXISTS messages USING fts5(
 """
 
 
+def default_dir():
+    return Path.home() / ".local/share/rewind"
+
+
 def db_path():
-    default = Path.home() / ".local/share/rewind/rewind.db"
-    return Path(os.environ.get("REWIND_DB", default))
+    return Path(os.environ.get("REWIND_DB", default_dir() / "rewind.db"))
 
 
 def connect():
+    """Open the index; a schema change rebuilds it, since it is only a cache of the transcripts."""
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.parent == default_dir():
+        os.chmod(path.parent, 0o700)
     fresh = not path.exists()
     db = sqlite3.connect(path, timeout=5)
     if fresh:
         os.chmod(path, 0o600)
     db.execute("PRAGMA journal_mode=WAL")
     if db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+        for table in TABLES:
+            db.execute(f"DROP TABLE IF EXISTS {table}")
         db.executescript(SCHEMA)
         db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     return db

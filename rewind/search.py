@@ -19,8 +19,9 @@ def hits(db, query, repo):
                     snippet(messages, 0, '[', ']', '…', 16)
              FROM messages JOIN sessions ON sessions.id = messages.session
              WHERE messages MATCH ? AND (? = '' OR sessions.repo = ?)
-             ORDER BY rank LIMIT ?"""
-    return db.execute(sql, (fts_query(query), repo, repo, HIT_LIMIT)).fetchall()
+             ORDER BY bm25(messages, 1.0, 0.5) * CASE messages.role {weights} END LIMIT ?"""
+    weights = " ".join(f"WHEN '{role}' THEN {w}" for role, w in ROLE_WEIGHT.items())
+    return db.execute(sql.format(weights=weights), (fts_query(query), repo, repo, HIT_LIMIT)).fetchall()
 
 
 def search(db, query, repo="", limit=5):
