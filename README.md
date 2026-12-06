@@ -1,8 +1,7 @@
 # rewind
 
-Searchable memory of past Claude Code sessions. When a chat reads a note an earlier
-chat wrote under `.claude/handoffs/`, both become one **thread**, so a search returns
-the whole piece of work, not six fragments.
+Searchable memory of past Claude Code sessions. Related chats are grouped into one
+**thread**, so a search returns the whole piece of work, not six fragments.
 
 ## Install
 
