@@ -3,6 +3,7 @@ import os
 import sys
 
 from .repo import repo_of
+from . import stats
 from .search import around, find_session, recent, search, span
 from .sync import sync
 from .threads import build, note_sections
@@ -112,6 +113,10 @@ def why_start(db, session, n):
     return max(n - WHY_BEFORE, min(n - 4, asked or n))
 
 
+def cmd_stats(db, args):
+    print("\n".join(stats.lines(db, args.days)))
+
+
 def cmd_recent(db, args):
     for thread in recent(db, repo_of(os.getcwd())):
         print("\n".join(card(thread)))
@@ -135,6 +140,9 @@ def parser():  # pragma: no mutate block, help text only
     s.add_argument("commit")
     s.set_defaults(run=cmd_why)
     sub.add_parser("recent", help="latest threads in this repo").set_defaults(run=cmd_recent)
+    s = sub.add_parser("stats", help="how often Claude used rewind, per day")
+    s.add_argument("--days", type=int, default=7)
+    s.set_defaults(run=cmd_stats)
     sub.add_parser("sync", help="index everything new now").set_defaults(run=None)
     return p
 

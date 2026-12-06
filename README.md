@@ -24,6 +24,7 @@ rewind read e1d68893 "two axes"  # messages around those words in one chat
 rewind read e1d68893#m40-m45     # exactly those messages; every hit is cited this way
 rewind why 3c4245e               # the chat that made a commit, from the ask to the commit
 rewind recent                    # latest threads in this repo
+rewind stats                     # how often Claude used rewind, per day (--days 30)
 ```
 
 A citation like `e1d68893#m42` is short enough to paste into a note or a PR, and
