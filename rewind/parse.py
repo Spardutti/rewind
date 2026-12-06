@@ -8,6 +8,7 @@ SECRET = re.compile(
     r"sk-[\w-]{20,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}"
     r"|xox[abprs]-[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}"
 )
+GIT_COMMIT = re.compile(r"\bgit\b[^\n;&|]*?\bcommit\b")
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 COMMAND_CHARS = 500
 
@@ -63,7 +64,14 @@ def on_tool(chunk, block, ts):
     elif name == "Read" and HANDOFF.search(path):
         chunk.notes_read.add(HANDOFF.search(path).group(1))
     elif name == "Bash" and args.get("command"):
-        chunk.messages.append((ts, "command", clean(args["command"])[:COMMAND_CHARS]))
+        chunk.messages.append((ts, "command", short_command(clean(args["command"]))))
+
+
+def short_command(command):
+    """The start of a command, plus its `git commit` part when the cut would drop it."""
+    commit = GIT_COMMIT.search(command, COMMAND_CHARS)
+    head = command[:COMMAND_CHARS]
+    return f"{head} … {command[commit.start():commit.start() + COMMAND_CHARS]}" if commit else head
 
 
 def on_assistant(chunk, rec, ts):

@@ -8,7 +8,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-03T13:57:02.488946274Z"
+exclude-newer = "2026-12-03T14:08:46.145791057Z"
 exclude-newer-span = "P3D"
 
 [[package]]
@@ -409,7 +409,7 @@ wheels = [
 
 [[package]]
 name = "rewind"
-version = "0.1.4"
+version = "0.2.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]

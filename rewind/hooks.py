@@ -12,7 +12,9 @@ PAST = re.compile(
     r"\b(last time|yesterday|last week|we did|we decided|already did|remember|earlier|"
     r"la otra vez|ayer|la semana pasada|ya hicimos|ya lo hicimos|decidimos|hab[ií]amos|"
     r"te acord[aá]s|record[aá]s)\b", re.I)
-SEARCH_HINT = 'Search past sessions with: rewind search "<words>" (add --all for every repo).'
+SEARCH_HINT = ('Search past sessions with: rewind search "<words>" (add --all for every repo). '
+               "Cite a message as <chat>#m42 and open it with rewind read <chat>#m40-m45. "
+               "rewind why <commit> finds the chat that made a commit.")
 
 
 def emit(event, context, shown=None):

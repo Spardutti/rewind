@@ -9,7 +9,9 @@ from fixtures import AXE, handoff_pair
 from rewind import hooks
 from rewind.repo import repo_of
 
-HINT = 'Search past sessions with: rewind search "<words>" (add --all for every repo).'
+HINT = ('Search past sessions with: rewind search "<words>" (add --all for every repo). '
+        "Cite a message as <chat>#m42 and open it with rewind read <chat>#m40-m45. "
+        "rewind why <commit> finds the chat that made a commit.")
 
 
 def run_hook(monkeypatch, capsys, payload):

@@ -11,15 +11,15 @@ def test_search_prints_cards_with_the_chat_of_each_hit(ws, cli):
     assert cli("search", "hitbox") == RECORD + "\n" + "\n".join([
         "[aaa11111] Great axe hitbox  (game, 2026-12-01 → 2026-12-01, chats: 2)",
         "  PRs: me/game#7",
-        "  > in chat [aaa11111] Great axe hitbox: # Handoff — Axe ## Decided - [Hitbox] on swing frame 3 — matches"
+        "  > [aaa11111#m4] Great axe hitbox: # Handoff — Axe ## Decided - [Hitbox] on swing frame 3 — matches"
         " art ## Next step Ask the user to…",
-        "  > in chat [aaa11111] Great axe hitbox: fix the great axe [hitbox], it misses enemies",
-    ]) + "\n\nMore: rewind show <id>  ·  rewind read <id> <words>\n"
+        "  > [aaa11111#m1] Great axe hitbox: fix the great axe [hitbox], it misses enemies",
+    ]) + "\n\nMore: rewind show <id>  ·  rewind read <id>#m<n>-m<n>  ·  rewind read <id> <words>\n"
 
 
 def test_search_single_chat_hit_has_no_chat_label(ws, cli):
     ws.write("ccc33333", [user("draw the crow")])
-    assert "  > draw the [crow]\n" in cli("search", "crow")
+    assert "  > [ccc33333#m1] draw the [crow]\n" in cli("search", "crow")
 
 
 def test_search_with_no_match_in_this_repo_suggests_all(ws, cli):
@@ -62,9 +62,9 @@ def test_read_prints_messages_around_the_words(ws, cli):
     ws.write("ccc33333", [user("draw the crow", ts="2026-12-01T10:00:00Z"),
                           assistant([text("done"), tool("Bash", command="ls\n" + "x" * 200)], ts="2026-12-01T10:00:01Z")])
     assert cli("read", "ccc", "crow") == RECORD + "\n" + "\n".join([
-        "--- user 2026-12-01T10:00", "draw the crow",
-        "--- assistant 2026-12-01T10:00", "done",
-        "--- command 2026-12-01T10:00", "ls " + "x" * 117 + " …",
+        "--- ccc33333#m1 user 2026-12-01T10:00", "draw the crow",
+        "--- ccc33333#m2 assistant 2026-12-01T10:00", "done",
+        "--- ccc33333#m3 command 2026-12-01T10:00", "ls " + "x" * 117 + " …",
     ]) + "\n"
 
 
@@ -87,7 +87,7 @@ def test_labels_use_eight_chars_of_a_long_session_id(ws, cli):
     ws.write("aaaaaaaa-1111", [user("x"), assistant([tool("Write", file_path="/r/.claude/handoffs/n.md", content="crow")])])
     ws.write("bbbbbbbb-2222", [user("Read .claude/handoffs/n.md and continue. crow")])
     out = cli("search", "crow") + cli("show", "bbbb")
-    assert ("> in chat [aaaaaaaa] x:" in out, "Chats: aaaaaaaa bbbbbbbb\n" in out) == (True, True)
+    assert ("> [aaaaaaaa#m2] x:" in out, "Chats: aaaaaaaa bbbbbbbb\n" in out) == (True, True)
 
 
 def test_commands_use_the_repo_of_the_current_folder(ws, tmp_path, monkeypatch, capsys):
@@ -111,7 +111,7 @@ def test_read_unknown_id_says_so(ws, cli):
 
 def test_read_with_no_hit_says_so(ws, cli):
     ws.write("ccc33333", [user("draw the crow")])
-    assert cli("read", "ccc", "dragon") == "No message in that chat has all those words.\n"
+    assert cli("read", "ccc", "dragon") == "No message in that chat matches.\n"
 
 
 def test_recent_prints_the_latest_cards(ws, cli):

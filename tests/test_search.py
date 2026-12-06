@@ -102,7 +102,7 @@ def test_search_snippets_prefer_your_words_and_stop_at_two(ws):
     ws.write("aaa00000", [assistant([tool("Bash", command="crow one")]), user("crow two"), user("crow three"),
                           assistant([text("crow four")])])
     (_, snippets), = search(sync(), "crow")
-    assert [s for _, s in snippets] == ["[crow] two", "[crow] three"]
+    assert [hit[1:] for hit in snippets] == [(2, "[crow] two"), (3, "[crow] three")]
 
 
 def test_fts_query_quotes_each_word_and_ors_them():

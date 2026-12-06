@@ -15,7 +15,7 @@ def fts_query(text):
 
 
 def hits(db, query, repo):
-    sql = """SELECT messages.session, messages.role, bm25(messages, 1.0, 0.5),
+    sql = """SELECT messages.session, messages.n, messages.role, bm25(messages, 1.0, 0.5),
                     snippet(messages, 0, '[', ']', '…', 16)
              FROM messages JOIN sessions ON sessions.id = messages.session
              WHERE messages MATCH ? AND (? = '' OR sessions.repo = ?)
@@ -25,21 +25,21 @@ def hits(db, query, repo):
 
 
 def search(db, query, repo="", limit=5):
-    """Threads ranked by their best hits, each with up to two (session, snippet) pairs."""
+    """Threads ranked by their best hits, each with up to two (session, n, snippet) hits."""
     found = hits(db, query, repo) if fts_query(query) else []
     if not found:
         return []
     threads, root = build(db, {row[0] for row in found})
     words = {w.lower() for w in WORD.findall(query)}
     scores, snippets = {}, {}
-    for session, role, rank, snippet in found:
+    for session, n, role, rank, snippet in found:
         key, weight = root(session), ROLE_WEIGHT[role]
         scores[key] = max(scores.get(key, 0), -rank * weight)
-        snippets.setdefault(key, []).append((weight, session, " ".join(snippet.split())))
+        snippets.setdefault(key, []).append((weight, session, n, " ".join(snippet.split())))
     for key in scores:
         scores[key] *= 1 + TITLE_BONUS * title_share(threads[key].title, words)
     best = sorted(scores, key=lambda k: (scores[k], threads[k].ended), reverse=True)[:limit]
-    return [(threads[k], [(s, text) for _, s, text in sorted(snippets[k], key=lambda x: -x[0])[:2]]) for k in best]
+    return [(threads[k], [hit[1:] for hit in sorted(snippets[k], key=lambda x: -x[0])[:2]]) for k in best]
 
 
 def title_share(title, words):
@@ -54,8 +54,7 @@ def find_session(db, prefix):
 
 def around(db, session, term, width=3, limit=8):
     """Messages around each hit inside one session, in order."""
-    rows = db.execute(
-        "SELECT rowid, ts, role, text FROM messages WHERE session=? ORDER BY ts, rowid", (session,)).fetchall()
+    rows = db.execute("SELECT n, ts, role, text FROM messages WHERE session=? ORDER BY n", (session,)).fetchall()
     phrase, words = term.lower(), [w.lower() for w in WORD.findall(term)]
     exact = any(phrase in row[3].lower() for row in rows)
     picked = set()
@@ -66,6 +65,12 @@ def around(db, session, term, width=3, limit=8):
         if len(picked) >= limit * (2 * width + 1):
             break
     return [rows[i] for i in sorted(picked)]
+
+
+def span(db, session, first, last, limit=40):
+    """Messages first..last of one session, by their citation numbers."""
+    return db.execute("SELECT n, ts, role, text FROM messages WHERE session=? AND n BETWEEN ? AND ? ORDER BY n LIMIT ?",
+                      (session, first, last, limit)).fetchall()
 
 
 def recent(db, repo, limit=3):
