@@ -6,7 +6,7 @@ Searchable memory of past Claude Code sessions. Related chats are grouped into o
 ## Install
 
 ```text
-/plugin marketplace add ~/projects/personal/rewind
+/plugin marketplace add Spardutti/rewind
 /plugin install rewind@rewind
 ```
 
