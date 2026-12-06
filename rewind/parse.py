@@ -59,6 +59,8 @@ def on_tool(chunk, block, ts):
         note = HANDOFF.search(path)
         if name == "Write" and note:
             chunk.notes_written[note.group(1)] = clean(args.get("content", ""))
+    elif name == "Read" and HANDOFF.search(path):
+        chunk.notes_read.add(HANDOFF.search(path).group(1))
     elif name == "Bash" and args.get("command"):
         chunk.messages.append((ts, "command", clean(args["command"])[:COMMAND_CHARS]))
 

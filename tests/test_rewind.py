@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from fixtures import Workspace, assistant, handoff_pair, text, user
+from fixtures import Workspace, assistant, handoff_pair, text, tool, user
 
 from rewind import hooks
 from rewind.cli import main
@@ -35,6 +35,12 @@ class RewindTest(unittest.TestCase):
         self.assertEqual(thread.sessions, ["aaa11111", "bbb22222"])
         self.assertEqual(thread.title, "Great axe hitbox")
         self.assertEqual(thread.prs, {"me/game#7"})
+
+    def test_opening_the_note_joins_the_thread(self):
+        self.ws.write("ggg77777", [user("hi", ts="2026-12-02T09:00:00Z"), assistant(
+            [tool("Read", file_path="/r/.claude/handoffs/2026-12-01-axe.md")], ts="2026-12-02T09:00:01Z")])
+        thread, _ = search(sync(), "axe")[0]
+        self.assertEqual(thread.sessions, ["aaa11111", "bbb22222", "ggg77777"])
 
     def test_herdr_worktree_maps_to_its_repo(self):
         self.assertEqual(search(sync(), "axe", repo="game")[0][0].repo, "game")
