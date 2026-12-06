@@ -32,7 +32,7 @@ def search(db, query, repo="", limit=5):
     words = {w.lower() for w in WORD.findall(query)}
     scores, snippets = {}, {}
     for session, role, rank, snippet in found:
-        key, weight = root(session), ROLE_WEIGHT.get(role, 1.0)
+        key, weight = root(session), ROLE_WEIGHT[role]
         scores[key] = max(scores.get(key, 0), -rank * weight)
         snippets.setdefault(key, []).append((weight, session, " ".join(snippet.split())))
     for key in scores:

@@ -64,8 +64,8 @@ def load(db, ids):
     thread.title = next((r[2] for r in reversed(rows) if r[2]), "") or (rows[0][3] or "")[:80]
     for row in rows:
         thread.titles[row[0]] = row[2] or (row[3] or "")[:80]
-        thread.prs |= set(json.loads(row[6] or "[]"))
-        thread.files |= set(json.loads(row[7] or "[]"))
+        thread.prs |= set(json.loads(row[6]))
+        thread.files |= set(json.loads(row[7]))
     thread.notes = [n[0] for n in db.execute(
         f"SELECT text FROM notes WHERE session IN ({marks}) ORDER BY ts DESC", ids)]
     return thread

@@ -1,2 +1,5 @@
 __pycache__/
 *.db
+.venv/
+mutants/
+.pytest_cache/

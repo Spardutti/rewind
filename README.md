@@ -38,5 +38,9 @@ transcripts if deleted.
 ## Test
 
 ```sh
-PYTHONPATH=.:tests python3 -m unittest discover -s tests
+uv run pytest -q
+uv run mutmut run >/dev/null 2>&1; uv run mutmut results   # lists survivors only
 ```
+
+Runtime needs only Python 3.12. pytest and mutmut are dev tools. Most survivors left are
+SQL letter case and fallback values no input reaches.

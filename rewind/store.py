@@ -52,7 +52,7 @@ def forget(db, session):
 
 
 def merged(old_json, new):
-    return json.dumps(sorted(set(json.loads(old_json or "[]")) | new))
+    return json.dumps(sorted(set(json.loads(old_json)) | new))
 
 
 def save(db, session, repo, chunk):

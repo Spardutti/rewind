@@ -39,18 +39,17 @@ def sync_file(db, path):
     row = db.execute("SELECT size, offset, head FROM files WHERE path=?", (str(path),)).fetchone()
     session, head = path.stem, head_hash(path)
     if row and row[0] == size and row[2] == head:
-        return False
+        return
     offset = row[1] if row and size >= row[1] and row[2] == head else 0
     if offset == 0:
         forget(db, session)
     lines, offset = read_complete_lines(path, offset)
     chunk = parse_lines(lines)
     if not row and not chunk.cwd:
-        return False
+        return
     repo = cached_repo(db, chunk.cwd) if chunk.cwd else ""
     save(db, session, repo, chunk)
     db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?)", (str(path), session, size, offset, head))
-    return True
 
 
 def sync(budget_seconds=None):

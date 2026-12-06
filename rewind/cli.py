@@ -83,7 +83,7 @@ def cmd_recent(db, args):
         print("\n".join(card(thread)))
 
 
-def parser():
+def parser():  # pragma: no mutate block, help text only
     p = argparse.ArgumentParser(prog="rewind", description="Search past Claude Code sessions.")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("search", help="find past work by words")

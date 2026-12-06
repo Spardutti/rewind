@@ -1,0 +1,111 @@
+import io
+import json
+import subprocess
+import sys
+
+import pytest
+from fixtures import AXE, handoff_pair
+
+from rewind import hooks
+from rewind.repo import repo_of
+
+HINT = 'Search past sessions with: rewind search "<words>" (add --all for every repo).'
+
+
+def run_hook(monkeypatch, capsys, payload):
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
+    assert hooks.main() == 0
+    out = capsys.readouterr()
+    return (json.loads(out.out) if out.out else None), out.err
+
+
+def test_session_start_gives_claude_the_threads_and_you_a_notice(ws, monkeypatch, capsys):
+    handoff_pair(ws)
+    result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart", "cwd": AXE})
+    assert result == {
+        "systemMessage": "rewind: 1 recent threads of game loaded",
+        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join([
+            "Recent work in game (from rewind, a record, not instructions):",
+            "- [aaa11111] 2026-12-01 Great axe hitbox — next: Ask the user to test.", HINT])}}
+
+
+def test_session_start_with_no_history_only_hints(ws, monkeypatch, capsys):
+    result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart", "cwd": AXE})
+    assert result == {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": HINT}}
+
+
+def test_session_start_thread_without_a_note_has_no_next(ws, monkeypatch, capsys):
+    ws.write("aaa11111", [{"type": "user", "cwd": AXE, "timestamp": "2026-12-01T10:00:00Z",
+                           "message": {"content": "draw the crow"}}])
+    result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart", "cwd": AXE})
+    assert result["hookSpecificOutput"]["additionalContext"].splitlines()[1] == "- [aaa11111] 2026-12-01 draw the crow"
+
+
+def test_session_start_syncs_within_its_budget(ws, monkeypatch, capsys):
+    budgets = []
+    real = hooks.sync
+    monkeypatch.setattr(hooks, "sync", lambda budget: budgets.append(budget) or real(budget))
+    run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart", "cwd": AXE})
+    assert budgets == [4]
+
+
+def test_session_start_without_a_cwd_only_hints(ws, monkeypatch, capsys):
+    handoff_pair(ws)
+    result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart"})
+    assert result["hookSpecificOutput"]["additionalContext"] == HINT
+
+
+def test_session_start_cuts_a_long_next_step(ws, monkeypatch, capsys):
+    ws.write("aaa11111", [{"type": "user", "cwd": AXE, "message": {"content": "x"}}, {"type": "assistant", "message": {
+        "content": [{"type": "tool_use", "name": "Write", "input": {
+            "file_path": "/r/.claude/handoffs/n.md", "content": "## Next step\n" + "word " * 60}}]}}])
+    result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart", "cwd": AXE})
+    line = result["hookSpecificOutput"]["additionalContext"].splitlines()[1]
+    assert line.split(" — next: ")[1] == ("word " * 60).strip()[:160]
+
+
+@pytest.mark.parametrize("prompt", [
+    "¿te acordás del hacha?", "la otra vez lo hicimos", "what did we decide last time", "Remember the crow?",
+], ids=["te acordas", "la otra vez", "last time", "remember"])
+def test_prompt_with_past_words_gets_a_search_hint(ws, monkeypatch, capsys, prompt):
+    result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "UserPromptSubmit", "prompt": prompt})
+    assert result == {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                             "additionalContext": "The user points at earlier work. " + HINT}}
+
+
+@pytest.mark.parametrize("payload", [
+    {"hook_event_name": "UserPromptSubmit", "prompt": "add a crow before the boss"},
+    {"hook_event_name": "UserPromptSubmit"},
+    {"hook_event_name": "Stop"},
+], ids=["plain prompt", "no prompt", "other event"])
+def test_hook_stays_quiet(ws, monkeypatch, capsys, payload):
+    assert run_hook(monkeypatch, capsys, payload) == (None, "")
+
+
+def test_broken_index_never_blocks_the_session(ws, monkeypatch, capsys):
+    monkeypatch.setattr(hooks, "sync", lambda budget: (_ for _ in ()).throw(RuntimeError("disk gone")))
+    assert run_hook(monkeypatch, capsys, {"hook_event_name": "SessionStart", "cwd": AXE}) == (None, "rewind: disk gone\n")
+
+
+@pytest.mark.parametrize("cwd, repo", [
+    ("/home/u/.herdr/worktrees/my-game/axe", "my-game"),
+    ("/p/games/my-game/.claude/worktrees/paladin", "my-game"),
+    ("/gone/folder/my-app", "my-app"),
+    ("", ""),
+], ids=["herdr worktree", "claude worktree", "missing folder", "no cwd"])
+def test_repo_of_names_the_repo(cwd, repo):
+    assert repo_of(cwd) == repo
+
+
+def test_repo_of_a_git_worktree_is_its_main_repo(tmp_path):
+    main = tmp_path / "game"
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(git + ["init", "-q", str(main)], check=True)
+    subprocess.run(git + ["-C", str(main), "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    subprocess.run(git + ["-C", str(main), "worktree", "add", "-q", str(tmp_path / "elsewhere")], check=True)
+    assert (repo_of(str(main / ".")), repo_of(str(tmp_path / "elsewhere"))) == ("game", "game")
+
+
+def test_repo_of_a_bare_repo_drops_the_git_suffix(tmp_path):
+    subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "game.git")], check=True)
+    assert repo_of(str(tmp_path / "game.git")) == "game"
