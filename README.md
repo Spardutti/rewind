@@ -3,6 +3,8 @@
 Searchable memory of past Claude Code sessions. Related chats are grouped into one
 **thread**, so a search returns the whole piece of work, not six fragments.
 
+![rewind search, read and why on a made-up game repo](demo/demo.gif)
+
 ## Install
 
 ```text
@@ -58,3 +60,12 @@ uv run mutmut run >/dev/null 2>&1; uv run mutmut results   # lists survivors onl
 
 Runtime needs only Python 3.12. pytest and mutmut are dev tools. Most survivors left are
 SQL letter case and fallback values no input reaches.
+
+## Demo
+
+The GIF above is recorded with [VHS](https://github.com/charmbracelet/vhs) on made-up chats
+in a throwaway `HOME`, so no real session shows. To record it again from the repo root:
+
+```sh
+vhs demo/demo.tape
+```
