@@ -12,9 +12,6 @@ Searchable memory of past Claude Code sessions. Related chats are grouped into o
 /plugin install rewind@rewind
 ```
 
-Set `"cleanupPeriodDays": 365` in `~/.claude/settings.json`. Claude Code deletes older
-chats, and rewind can only index what is still on disk.
-
 ## Use
 
 Claude runs these itself:
@@ -60,12 +57,3 @@ uv run mutmut run >/dev/null 2>&1; uv run mutmut results   # lists survivors onl
 
 Runtime needs only Python 3.12. pytest and mutmut are dev tools. Most survivors left are
 SQL letter case and fallback values no input reaches.
-
-## Demo
-
-The GIF above is recorded with [VHS](https://github.com/charmbracelet/vhs) on made-up chats
-in a throwaway `HOME`, so no real session shows. To record it again from the repo root:
-
-```sh
-vhs demo/demo.tape
-```
