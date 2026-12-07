@@ -44,6 +44,7 @@ def hit_line(thread, session, n, text):
 def cmd_search(db, args):
     repo = "" if args.all else repo_of(os.getcwd())
     results = search(db, args.query, repo)
+    stats.log_search(args.query, repo, len(results))
     if not results:
         where = "any repo" if args.all else f"repo {repo}; try --all"
         return print(f"No match in {where}.")

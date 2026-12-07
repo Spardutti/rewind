@@ -1,8 +1,9 @@
 from collections import Counter
-from datetime import date
+import json
+from datetime import date, datetime, timezone
 
 import pytest
-from fixtures import assistant, tool, user
+from fixtures import assistant, handoff_pair, tool, user
 
 from rewind import stats
 from rewind.sync import sync
@@ -65,3 +66,52 @@ def test_stats_command_prints_every_line_for_recent_use(ws, cli):
         f"{date.today().isoformat()}  search 0  read 0  why 1  show 0  recent 0  in 1 chats",
         "Index: 1 chats.",
     ]
+
+
+def logged(tmp_path):
+    return [json.loads(line) for line in (tmp_path / "searches.jsonl").read_text().splitlines()]
+
+
+def test_search_logs_the_words_repo_and_hit_count(ws, cli, tmp_path):
+    handoff_pair(ws)
+    cli("search", "hitbox")
+    cli("search", "nothing", "--all")
+    assert [(r["query"], r["repo"], r["hits"]) for r in logged(tmp_path)] == [("hitbox", "game", 1), ("nothing", "", 0)]
+    assert oct((tmp_path / "searches.jsonl").stat().st_mode & 0o777) == "0o600"
+
+
+def test_misses_lists_empty_searches_in_the_window_newest_first(ws):
+    stats.log_search("old", "game", 0, datetime(2026, 12, 1, 23, 59, tzinfo=timezone.utc))
+    stats.log_search("edge", "game", 0, datetime(2026, 12, 2, 0, 0, tzinfo=timezone.utc))
+    stats.log_search("found", "game", 3, datetime(2026, 12, 6, tzinfo=timezone.utc))
+    stats.log_search("crow", "", 0, datetime(2026, 12, 7, tzinfo=timezone.utc))
+    assert stats.searches(6, TODAY) == (3, [("2026-12-07", "", "crow"), ("2026-12-02", "game", "edge")])
+
+
+def test_searches_without_a_log_are_empty(ws):
+    assert stats.searches(7, TODAY) == (0, [])
+
+
+def test_lines_list_the_searches_that_missed(ws):
+    ran(ws, "aaa00000", "2026-12-07T10:00:00Z", "rewind search crow")
+    stats.log_search("crow", "game", 0, datetime(2026, 12, 7, 10, tzinfo=timezone.utc))
+    stats.log_search("axe", "game", 2, datetime(2026, 12, 7, 11, tzinfo=timezone.utc))
+    assert stats.lines(sync(), 7, TODAY)[-3:] == [
+        "Index: 1 chats.",
+        "Searches: 2, no match: 1",
+        '  2026-12-07  game  "crow"',
+    ]
+
+
+def test_lines_name_an_all_repo_miss_as_all(ws):
+    ran(ws, "aaa00000", "2026-12-07T10:00:00Z", "rewind search crow")
+    stats.log_search("crow", "", 0, datetime(2026, 12, 7, 10, tzinfo=timezone.utc))
+    assert stats.lines(sync(), 7, TODAY)[-1] == '  2026-12-07  all  "crow"'
+
+
+def test_lines_show_at_most_ten_misses(ws):
+    ran(ws, "aaa00000", "2026-12-07T10:00:00Z", "rewind search crow")
+    for i in range(12):
+        stats.log_search(f"q{i}", "game", 0, datetime(2026, 12, 7, 10, i, tzinfo=timezone.utc))
+    out = stats.lines(sync(), 7, TODAY)
+    assert out[-11:] == ["Searches: 12, no match: 12"] + [f'  2026-12-07  game  "q{i}"' for i in range(11, 1, -1)]
