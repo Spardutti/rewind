@@ -1,4 +1,3 @@
-# Run from the repo root: vhs demo/demo.tape
 Output demo/demo.gif
 
 Set Shell bash
@@ -10,7 +9,7 @@ Set TypingSpeed 45ms
 Set Theme "Catppuccin Mocha"
 
 Hide
-Type "export PATH=$PWD/bin:$PATH HOME=$(mktemp -d) PS1='\[\e[35m\]game \$\[\e[0m\] '" Enter
+Type "unset REWIND_DB REWIND_PROJECTS; export PATH=$PWD/bin:$PATH HOME=$(mktemp -d) PS1='\[\e[35m\]game \$\[\e[0m\] '" Enter
 Type "python3 -I demo/make_demo.py $HOME && cd $HOME/game && clear" Enter
 Sleep 500ms
 Show

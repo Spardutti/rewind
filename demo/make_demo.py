@@ -72,6 +72,7 @@ CHATS = {
 def make_repo(repo):
     who = {f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER")
            for key, value in (("NAME", "demo"), ("EMAIL", "demo@example.com"), ("DATE", COMMIT_TIME))}
+    who |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
     subprocess.run(["git", "-C", repo, "commit", "-q", "--allow-empty", "-m", COMMIT],
                    check=True, env={**os.environ, **who})
