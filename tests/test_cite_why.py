@@ -48,9 +48,10 @@ def test_read_one_cited_message(ws, cli):
     assert cli("read", "ccc3#m2").endswith("--- ccc33333#m2 user 2026-12-01T10:00\nb\n")
 
 
-def test_read_without_words_or_range_asks_for_one(ws, cli):
-    ws.write("ccc33333", [user("a")])
-    assert cli("read", "ccc3") == "Give words, or a range like ccc3#m40-m45.\n"
+def test_read_without_words_or_range_shows_the_first_twelve(ws, cli):
+    ws.write("ccc33333", [user(f"line {n}") for n in range(1, 14)])
+    out = cli("read", "ccc3")
+    assert (out.count("--- ccc33333#m"), "#m12 " in out, "#m13 " in out) == (12, True, False)
 
 
 def test_read_a_range_past_the_end_says_so(ws, cli):

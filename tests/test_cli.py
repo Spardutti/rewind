@@ -22,6 +22,14 @@ def test_search_single_chat_hit_has_no_chat_label(ws, cli):
     assert "  > [ccc33333#m1] draw the [crow]\n" in cli("search", "crow")
 
 
+def test_search_skips_the_chat_that_asks(ws, cli, monkeypatch):
+    ws.write("ccc33333", [user("did we draw the crow?")])
+    ws.write("ddd44444", [user("draw the crow")])
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "ccc33333")
+    out = cli("search", "crow")
+    assert ("[ddd44444]" in out, "[ccc33333]" in out) == (True, False)
+
+
 def test_search_with_no_match_in_this_repo_suggests_all(ws, cli):
     handoff_pair(ws)
     assert cli("search", "hitbox", repo="other") == "No match in repo other; try --all.\n"

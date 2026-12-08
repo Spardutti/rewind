@@ -29,6 +29,7 @@ class Workspace:
 def ws(tmp_path, monkeypatch):
     monkeypatch.setenv("REWIND_PROJECTS", str(tmp_path / "projects"))
     monkeypatch.setenv("REWIND_DB", str(tmp_path / "rewind.db"))
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     return Workspace(tmp_path / "projects")
 
 
