@@ -12,8 +12,11 @@ PAST = re.compile(
     r"\b(last time|yesterday|last week|we did|we decided|already did|remember|earlier|"
     r"la otra vez|ayer|la semana pasada|ya hicimos|ya lo hicimos|decidimos|hab[ií]amos|"
     r"te acord[aá]s|record[aá]s)\b", re.I)
+# A shell word: quoted parts kept whole, never a redirect like 2> or <.
+SHELL_WORD = r"""(?!\d*[<>])(?:"[^"\n]*"|'[^'\n]*'|[^\s|;&<>()"'])+"""
 # At a line start or after ; & | (, past any VAR=value, with or without a path.
-REWIND_CALL = re.compile(r"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:\S*/)?(rewind(?=\s|$).*)", re.M)
+REWIND_CALL = re.compile(
+    rf"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:\S*/)?(rewind(?=\s|$)(?:[ \t]+{SHELL_WORD})*)", re.M)
 BANNER_CHARS = 120
 SEARCH_HINT = ('Search past sessions with: rewind search "<words>" (add --all for every repo). '
                "Cite a message as <chat>#m42 and open it with rewind read <chat>#m40-m45. "
@@ -46,9 +49,10 @@ def prompt_submit(data):
 
 def rewind_call(data):
     """A banner, so you can spot Claude using rewind among its other commands."""
-    call = REWIND_CALL.search(str((data.get("tool_input") or {}).get("command", "")))
+    command = str((data.get("tool_input") or {}).get("command")).replace("\\\n", " ")
+    call = REWIND_CALL.search(command)
     if call:
-        print(json.dumps({"systemMessage": f"⏪ {call.group(1).strip()[:BANNER_CHARS]}"}))
+        print(json.dumps({"systemMessage": f"⏪ {' '.join(call.group(1).split())[:BANNER_CHARS]}"}))
 
 
 def main():

@@ -1,6 +1,6 @@
 [project]
 name = "rewind"
-version = "0.5.2"
+version = "0.5.3"
 description = "Searchable memory of past Claude Code sessions."
 requires-python = ">=3.12"
 license = "MIT"
