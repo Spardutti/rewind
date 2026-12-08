@@ -106,11 +106,13 @@ def test_rewind_command_shows_a_banner(ws, monkeypatch, capsys, command, shown):
     {"hook_event_name": "UserPromptSubmit"},
     {"hook_event_name": "UserPromptSubmit", "prompt": "why did you leave that burst?"},
     {"hook_event_name": "UserPromptSubmit", "prompt": "what did the balance say"},
+    {"hook_event_name": "UserPromptSubmit",
+     "prompt": "<task-notification>\n<summary>review earlier code</summary>\n</task-notification>"},
     {"hook_event_name": "Stop"},
     {"hook_event_name": "PreToolUse", "tool_input": {"command": "git log --grep rewind"}},
     {"hook_event_name": "PreToolUse", "tool_input": {"command": "cat rewind/cli.py"}},
     {"hook_event_name": "PreToolUse", "tool_input": {}},
-], ids=["plain prompt", "no prompt", "why did you", "what did the", "other event", "rewind as a word",
+], ids=["plain prompt", "no prompt", "why did you", "what did the", "task notice", "other event", "rewind as a word",
         "rewind folder", "no command"])
 def test_hook_stays_quiet(ws, monkeypatch, capsys, payload):
     assert run_hook(monkeypatch, capsys, payload) == (None, "")

@@ -2,6 +2,7 @@ import json
 import re
 import sys
 
+from .parse import clean
 from .repo import repo_of
 from .search import recent
 from .stats import log_reminder
@@ -47,7 +48,7 @@ def session_start(data):
 
 
 def prompt_submit(data):
-    prompt = data.get("prompt", "")
+    prompt = clean(str(data.get("prompt")))
     if PAST.search(prompt):
         emit("UserPromptSubmit", "The user points at earlier work. " + SEARCH_HINT)
         log_reminder(data.get("session_id"), prompt)
