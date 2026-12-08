@@ -1,6 +1,8 @@
 import argparse
 import os
 import sys
+import tempfile
+from pathlib import Path
 
 from .repo import repo_of
 from . import stats
@@ -74,8 +76,9 @@ def cmd_show(db, args):
     thread = threads[root(session)]
     print(UNTRUSTED + "\n".join(card(thread)))
     print("Chats: " + " ".join(s[:8] for s in thread.sessions))
-    if thread.files:
-        print(files_line(sorted(thread.files)))
+    files = sorted(f for f in thread.files if not Path(f).is_relative_to(tempfile.gettempdir()))
+    if files:
+        print(files_line(files))
     for text in thread.notes[:3]:
         for name, body in note_sections(text).items():
             print(f"\n## {name}\n{body}")
