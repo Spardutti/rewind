@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+from pathlib import Path
 
 from .repo import repo_of
 from . import stats
@@ -55,6 +56,10 @@ def cmd_search(db, args):
     print("\nMore: rewind show <id>  ·  rewind read <id>#m<n>-m<n>  ·  rewind read <id> <words>")
 
 
+def project_files(thread):
+    return sorted(f for f in thread.files if any(Path(f).is_relative_to(cwd) for cwd in thread.cwds))
+
+
 def files_line(files):
     shown = files[:FILE_LIMIT]
     try:
@@ -74,8 +79,9 @@ def cmd_show(db, args):
     thread = threads[root(session)]
     print(UNTRUSTED + "\n".join(card(thread)))
     print("Chats: " + " ".join(s[:8] for s in thread.sessions))
-    if thread.files:
-        print(files_line(sorted(thread.files)))
+    files = project_files(thread)
+    if files:
+        print(files_line(files))
     for text in thread.notes[:3]:
         for name, body in note_sections(text).items():
             print(f"\n## {name}\n{body}")

@@ -15,6 +15,7 @@ class Thread:
     ended: str = ""
     prs: set = field(default_factory=set)
     files: set = field(default_factory=set)
+    cwds: set = field(default_factory=set)
     notes: list = field(default_factory=list)
     titles: dict = field(default_factory=dict)
 
@@ -58,7 +59,7 @@ def build(db, sessions):
 def load(db, ids):
     marks = ",".join("?" * len(ids))
     rows = db.execute(
-        f"""SELECT id, repo, title, first_prompt, started, ended, prs, files FROM sessions
+        f"""SELECT id, repo, title, first_prompt, started, ended, prs, files, cwd FROM sessions
             WHERE id IN ({marks}) ORDER BY started""", ids).fetchall()
     thread = Thread(sessions=[r[0] for r in rows], repo=rows[-1][1] or "")
     thread.started, thread.ended = rows[0][4] or "", rows[-1][5] or ""
@@ -67,6 +68,7 @@ def load(db, ids):
         thread.titles[row[0]] = row[2] or (row[3] or "")[:80]
         thread.prs |= set(json.loads(row[6]))
         thread.files |= set(json.loads(row[7]))
+        thread.cwds.add(row[8])
     thread.notes = [n[0] for n in db.execute(
         f"SELECT text FROM notes WHERE session IN ({marks}) ORDER BY ts DESC", ids)]
     return thread
