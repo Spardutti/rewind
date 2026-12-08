@@ -12,6 +12,9 @@ PAST = re.compile(
     r"\b(last time|yesterday|last week|we did|we decided|already did|remember|earlier|"
     r"la otra vez|ayer|la semana pasada|ya hicimos|ya lo hicimos|decidimos|hab[ií]amos|"
     r"te acord[aá]s|record[aá]s)\b", re.I)
+# At a line start or after ; & | (, past any VAR=value, with or without a path.
+REWIND_CALL = re.compile(r"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:\S*/)?(rewind(?=\s|$).*)", re.M)
+BANNER_CHARS = 120
 SEARCH_HINT = ('Search past sessions with: rewind search "<words>" (add --all for every repo). '
                "Cite a message as <chat>#m42 and open it with rewind read <chat>#m40-m45. "
                "rewind why <commit> finds the chat that made a commit.")
@@ -41,10 +44,18 @@ def prompt_submit(data):
         emit("UserPromptSubmit", "The user points at earlier work. " + SEARCH_HINT)
 
 
+def rewind_call(data):
+    """A banner, so you can spot Claude using rewind among its other commands."""
+    call = REWIND_CALL.search(str((data.get("tool_input") or {}).get("command", "")))
+    if call:
+        print(json.dumps({"systemMessage": f"⏪ {call.group(1).strip()[:BANNER_CHARS]}"}))
+
+
 def main():
-    data = json.load(sys.stdin)
-    handler = {"SessionStart": session_start, "UserPromptSubmit": prompt_submit}.get(data.get("hook_event_name"))
+    handlers = {"SessionStart": session_start, "UserPromptSubmit": prompt_submit, "PreToolUse": rewind_call}
     try:
+        data = json.load(sys.stdin)
+        handler = handlers.get(data.get("hook_event_name"))
         if handler:
             handler(data)
     except Exception as error:  # noqa: BLE001 - a broken index must never block a session
