@@ -121,7 +121,7 @@ def test_hook_stays_quiet(ws, monkeypatch, capsys, payload):
 
 def test_reminder_is_logged_with_its_chat_and_prompt(ws, monkeypatch, capsys, tmp_path):
     run_hook(monkeypatch, capsys, {"hook_event_name": "UserPromptSubmit", "session_id": "aaa11111",
-                                   "prompt": "did we fix the crow?"})
+                                   "prompt": "<system-reminder>x</system-reminder>did we fix the crow?"})
     row = json.loads((tmp_path / "reminders.jsonl").read_text())
     assert (row["session"], row["prompt"]) == ("aaa11111", "did we fix the crow?")
 

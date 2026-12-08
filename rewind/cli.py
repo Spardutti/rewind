@@ -86,11 +86,11 @@ def cmd_read(db, args):
 
 
 def read_start(db, session):
-    rows = span(db, session, 1, READ_START + 1)
+    rows = span(db, session, 1, READ_START)
     if not rows:
         return print("No message in that chat matches.")
-    print_messages(session, rows[:READ_START])
-    if len(rows) > READ_START:
+    print_messages(session, rows)
+    if span(db, session, READ_START + 1, READ_START + 1):
         print(f"More: rewind read {cite(session, READ_START + 1)}-m{2 * READ_START}")
 
 
