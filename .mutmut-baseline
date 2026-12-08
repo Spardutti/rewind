@@ -1,4 +1,5 @@
 # module rewind.hooks
+# module rewind.stats
 rewind.hooks.x_prompt_submit__mutmut_8
 rewind.hooks.x_rewind_call__mutmut_14
 rewind.hooks.x_rewind_call__mutmut_5
@@ -7,3 +8,16 @@ rewind.hooks.x_session_start__mutmut_14
 rewind.hooks.x_session_start__mutmut_4
 rewind.hooks.x_session_start__mutmut_6
 rewind.hooks.x_session_start__mutmut_9
+rewind.stats.x_append_private__mutmut_8
+rewind.stats.x_lines__mutmut_18
+rewind.stats.x_lines__mutmut_19
+rewind.stats.x_lines__mutmut_24
+rewind.stats.x_lines__mutmut_26
+rewind.stats.x_lines__mutmut_36
+rewind.stats.x_lines__mutmut_39
+rewind.stats.x_lines__mutmut_4
+rewind.stats.x_lines__mutmut_7
+rewind.stats.x_reminders__mutmut_17
+rewind.stats.x_rewind_followed__mutmut_7
+rewind.stats.x_searches__mutmut_16
+rewind.stats.x_usage__mutmut_10

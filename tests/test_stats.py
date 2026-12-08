@@ -140,11 +140,24 @@ def test_reminders_keep_only_the_window(ws):
     assert stats.reminders(sync(), 6, TODAY) == (1, 0, [("2026-12-02", "edge")])
 
 
-def test_reminder_log_is_private_cut_and_redacted(ws, tmp_path):
-    remind("aaa00000", "token sk-" + "a" * 30 + " " + "x" * 200, 10)
-    row = json.loads((tmp_path / "reminders.jsonl").read_text())
-    assert row["prompt"] == ("token [REDACTED] " + "x" * 200)[:120]
+def logged_prompt(tmp_path):
+    return json.loads((tmp_path / "reminders.jsonl").read_text())["prompt"]
+
+
+def test_reminder_log_is_private(ws, tmp_path):
+    remind("aaa00000", "did we?", 10)
     assert oct((tmp_path / "reminders.jsonl").stat().st_mode & 0o777) == "0o600"
+
+
+def test_reminder_log_redacts_secrets(ws, tmp_path):
+    remind("aaa00000", "token sk-" + "a" * 30 + " here", 10)
+    assert logged_prompt(tmp_path) == "token [REDACTED] here"
+
+
+@pytest.mark.parametrize("length, kept", [(120, 120), (121, 120)], ids=["at the limit", "one past"])
+def test_reminder_log_cuts_the_prompt_at_120(ws, tmp_path, length, kept):
+    remind("aaa00000", "x" * length, 10)
+    assert logged_prompt(tmp_path) == "x" * kept
 
 
 def test_lines_list_the_reminders_rewind_did_not_follow(ws):
