@@ -15,6 +15,7 @@ COMMAND_CHARS = 120
 PR_LIMIT = 4
 FILE_LIMIT = 15
 WHY_BEFORE = 12
+READ_START = 12
 
 
 def day(ts):
@@ -43,7 +44,7 @@ def hit_line(thread, session, n, text):
 
 def cmd_search(db, args):
     repo = "" if args.all else repo_of(os.getcwd())
-    results = search(db, args.query, repo)
+    results = search(db, args.query, repo, skip=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     stats.log_search(args.query, repo, len(results))
     if not results:
         where = "any repo" if args.all else f"repo {repo}; try --all"
@@ -77,11 +78,21 @@ def cmd_read(db, args):
     if not session:
         return print(f"No single chat starts with {prefix}.")
     if first is None and not args.words:
-        return print(f"Give words, or a range like {prefix}#m40-m45.")
+        return read_start(db, session)
     rows = span(db, session, first, last) if first is not None else around(db, session, args.words)
     if not rows:
         return print("No message in that chat matches.")
     print_messages(session, rows)
+
+
+def read_start(db, session):
+    rows = span(db, session, 1, READ_START)
+    if not rows:
+        return print("No message in that chat matches.")
+    print_messages(session, rows)
+    after = READ_START + 1
+    if span(db, session, after, after):
+        print(f"More: rewind read {cite(session, READ_START + 1)}-m{2 * READ_START}")
 
 
 def print_messages(session, rows):
