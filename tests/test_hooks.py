@@ -68,7 +68,11 @@ def test_session_start_cuts_a_long_next_step(ws, monkeypatch, capsys):
 
 @pytest.mark.parametrize("prompt", [
     "¿te acordás del hacha?", "la otra vez lo hicimos", "what did we decide last time", "Remember the crow?",
-], ids=["te acordas", "la otra vez", "last time", "remember"])
+    "when and why did we change twin axes", "did we finish the flying eye?",
+    "check our conversations im pretty sure we want cooldown to just start",
+    "search what email we were using a few days ago", "revisa lo que hicimos, creo que fue el viernes",
+], ids=["te acordas", "la otra vez", "last time", "remember", "did we", "did we finish", "our conversations",
+        "days ago", "hicimos el viernes"])
 def test_prompt_with_past_words_gets_a_search_hint(ws, monkeypatch, capsys, prompt):
     result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "UserPromptSubmit", "prompt": prompt})
     assert result == {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
@@ -100,13 +104,23 @@ def test_rewind_command_shows_a_banner(ws, monkeypatch, capsys, command, shown):
 @pytest.mark.parametrize("payload", [
     {"hook_event_name": "UserPromptSubmit", "prompt": "add a crow before the boss"},
     {"hook_event_name": "UserPromptSubmit"},
+    {"hook_event_name": "UserPromptSubmit", "prompt": "why did you leave that burst?"},
+    {"hook_event_name": "UserPromptSubmit", "prompt": "what did the balance say"},
     {"hook_event_name": "Stop"},
     {"hook_event_name": "PreToolUse", "tool_input": {"command": "git log --grep rewind"}},
     {"hook_event_name": "PreToolUse", "tool_input": {"command": "cat rewind/cli.py"}},
     {"hook_event_name": "PreToolUse", "tool_input": {}},
-], ids=["plain prompt", "no prompt", "other event", "rewind as a word", "rewind folder", "no command"])
+], ids=["plain prompt", "no prompt", "why did you", "what did the", "other event", "rewind as a word",
+        "rewind folder", "no command"])
 def test_hook_stays_quiet(ws, monkeypatch, capsys, payload):
     assert run_hook(monkeypatch, capsys, payload) == (None, "")
+
+
+def test_reminder_is_logged_with_its_chat_and_prompt(ws, monkeypatch, capsys, tmp_path):
+    run_hook(monkeypatch, capsys, {"hook_event_name": "UserPromptSubmit", "session_id": "aaa11111",
+                                   "prompt": "did we fix the crow?"})
+    row = json.loads((tmp_path / "reminders.jsonl").read_text())
+    assert (row["session"], row["prompt"]) == ("aaa11111", "did we fix the crow?")
 
 
 def test_broken_hook_input_stays_quiet(monkeypatch, capsys):
