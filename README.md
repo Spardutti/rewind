@@ -43,8 +43,9 @@ The index catches up when a chat starts or a search runs.
 
 Each search adds one line to `~/.local/share/rewind/searches.jsonl` (mode 0600): the words,
 the repo and how many threads came back. `rewind stats` reads it to list the searches that missed.
-Each search reminder adds a line to `reminders.jsonl` (mode 0600): the chat and the first 120 characters of
-your prompt. `rewind stats` reads it to show which reminders Claude ignored.
+Each search reminder adds a line to `~/.local/share/rewind/reminders.jsonl` (mode 0600): the chat and the
+first 120 characters of your prompt, with tokens redacted. `rewind stats` reads it to show which reminders
+Claude did not follow with a rewind call within 10 minutes.
 
 It also keeps a small gzip copy of those parts in `~/.local/share/rewind/archive/`
 (about 30 MB for 480 chats). When Claude Code deletes an old chat, the index is rebuilt
