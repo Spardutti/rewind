@@ -1,10 +1,39 @@
+# module rewind.cli
 # module rewind.hooks
+# module rewind.search
 # module rewind.stats
+rewind.cli.x_card__mutmut_14
+rewind.cli.x_card__mutmut_15
+rewind.cli.x_card__mutmut_17
+rewind.cli.x_cmd_search__mutmut_21
+rewind.cli.x_cmd_show__mutmut_46
+rewind.cli.x_cmd_why__mutmut_50
+rewind.cli.x_hit_line__mutmut_12
+rewind.cli.x_hit_line__mutmut_14
+rewind.cli.x_hit_line__mutmut_15
+rewind.cli.x_why_start__mutmut_7
 rewind.hooks.x_prompt_submit__mutmut_8
 rewind.hooks.x_session_start__mutmut_14
 rewind.hooks.x_session_start__mutmut_4
 rewind.hooks.x_session_start__mutmut_6
 rewind.hooks.x_session_start__mutmut_9
+rewind.search.x_around__mutmut_1
+rewind.search.x_around__mutmut_10
+rewind.search.x_around__mutmut_2
+rewind.search.x_around__mutmut_9
+rewind.search.x_find_session__mutmut_7
+rewind.search.x_find_session__mutmut_8
+rewind.search.x_recent__mutmut_10
+rewind.search.x_recent__mutmut_9
+rewind.search.x_search__mutmut_3
+rewind.search.x_search__mutmut_34
+rewind.search.x_search__mutmut_51
+rewind.search.x_span__mutmut_1
+rewind.search.x_span__mutmut_7
+rewind.search.x_span__mutmut_8
+rewind.search.x_title_share__mutmut_2
+rewind.search.x_title_share__mutmut_3
+rewind.search.x_title_share__mutmut_4
 rewind.stats.x_append_private__mutmut_14
 rewind.stats.x_read_log__mutmut_16
 rewind.stats.x_rewind_followed__mutmut_11
