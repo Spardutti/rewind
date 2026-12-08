@@ -2,13 +2,20 @@ import os
 import sqlite3
 import stat
 
+from fixtures import unix_only
+
 from rewind import sync as sync_module
 from rewind.store import connect, db_path
 
 
-def test_connect_makes_a_private_wal_database(ws):
-    db = connect()
+@unix_only
+def test_connect_makes_a_private_database(ws):
+    connect()
     assert stat.S_IMODE(os.stat(db_path()).st_mode) == 0o600
+
+
+def test_connect_makes_a_wal_database(ws):
+    db = connect()
     assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert db.execute("PRAGMA user_version").fetchone()[0] == 4
 
@@ -23,6 +30,7 @@ def test_default_paths_live_under_home(monkeypatch, tmp_path):
     monkeypatch.delenv("REWIND_DB", raising=False)
     monkeypatch.delenv("REWIND_PROJECTS", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert (db_path(), sync_module.projects_dir()) == (
         tmp_path / ".local/share/rewind/rewind.db", tmp_path / ".claude/projects")
 
@@ -39,6 +47,7 @@ def test_old_schema_is_rebuilt_from_scratch(ws):
     assert db.execute("SELECT session FROM notes").fetchall() == [("other",)]
 
 
+@unix_only
 def test_default_folder_is_private(monkeypatch, tmp_path):
     monkeypatch.delenv("REWIND_DB", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))

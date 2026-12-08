@@ -1,12 +1,13 @@
-import fcntl
 import json
 import os
+
+import pytest
 
 from fixtures import AXE, NOTE, assistant, handoff_pair, text, tool, user
 
 from rewind import sync as sync_module
 from rewind.store import connect, db_path
-from rewind.sync import sync
+from rewind.sync import sync, try_lock
 
 
 def texts(db, session):
@@ -72,7 +73,7 @@ def test_sync_shorter_file_with_same_head_is_reindexed(ws):
     path = big_chat(ws)
     ws.write("big00000", [user("two")], mode="a")
     sync()
-    with open(path, "r+") as f:
+    with open(path, "rb+") as f:
         f.truncate(len(f.readline()))
     assert texts(sync(), "big00000") == ["crow " + "y" * 5000]
 
@@ -120,7 +121,7 @@ def test_sync_skips_when_another_sync_holds_the_lock(ws):
     ws.write("ccc33333", [user("waiting")])
     connect()
     with open(db_path().with_suffix(".lock"), "w") as held:
-        fcntl.flock(held, fcntl.LOCK_EX)
+        assert try_lock(held)
         db = sync()
         assert db.execute("SELECT count(*) FROM sessions").fetchone()[0] == 0
 
@@ -176,6 +177,7 @@ def test_repo_is_looked_up_once_per_folder(ws, monkeypatch):
     assert calls == [AXE]
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows needs admin rights for a symlink")
 def test_sync_skips_a_transcript_deleted_mid_sync(ws):
     ws.write("aaa00000", [user("kept")])
     (ws.projects / ws.SLUG / "gone0000.jsonl").symlink_to(ws.projects / "missing.jsonl")

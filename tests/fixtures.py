@@ -1,3 +1,9 @@
+import os
+
+import pytest
+
+unix_only = pytest.mark.skipif(os.name == "nt", reason="Windows has no Unix file modes")
+
 AXE = "/home/u/.herdr/worktrees/game/axe"
 NOTE = "# Handoff — Axe\n\n## Decided\n- Hitbox on swing frame 3 — matches art\n\n## Next step\nAsk the user to test."
 
