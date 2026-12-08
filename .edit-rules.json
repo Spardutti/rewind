@@ -1,0 +1,10 @@
+{
+  "text": [],
+  "lessons": [
+    {
+      "id": "fallbacks-a-test-can-see",
+      "files": "^rewind/.*\\.py$",
+      "message": "Before a .get() default or a +1 bound, name the test where another value changes the output; if every value gives the same result (no match, same rows), drop it or check the exact value, or the mutation gate fails on it."
+    }
+  ]
+}
