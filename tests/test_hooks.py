@@ -75,11 +75,24 @@ def test_prompt_with_past_words_gets_a_search_hint(ws, monkeypatch, capsys, prom
                                              "additionalContext": "The user points at earlier work. " + HINT}}
 
 
+@pytest.mark.parametrize("command, shown", [
+    ('rewind search "great axe"', '⏪ rewind search "great axe"'),
+    ("/home/u/.claude/plugins/rewind/bin/rewind why 3c4245e", "⏪ rewind why 3c4245e"),
+    ("  rewind read e1d68893#m40-m45 | head -50", "⏪ rewind read e1d68893#m40-m45 | head -50"),
+], ids=["plain", "full path", "piped"])
+def test_rewind_command_shows_a_banner(ws, monkeypatch, capsys, command, shown):
+    payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}}
+    assert run_hook(monkeypatch, capsys, payload) == ({"systemMessage": shown}, "")
+
+
 @pytest.mark.parametrize("payload", [
     {"hook_event_name": "UserPromptSubmit", "prompt": "add a crow before the boss"},
     {"hook_event_name": "UserPromptSubmit"},
     {"hook_event_name": "Stop"},
-], ids=["plain prompt", "no prompt", "other event"])
+    {"hook_event_name": "PreToolUse", "tool_input": {"command": "git log --grep rewind"}},
+    {"hook_event_name": "PreToolUse", "tool_input": {"command": "cat rewind/cli.py"}},
+    {"hook_event_name": "PreToolUse", "tool_input": {}},
+], ids=["plain prompt", "no prompt", "other event", "rewind as a word", "rewind folder", "no command"])
 def test_hook_stays_quiet(ws, monkeypatch, capsys, payload):
     assert run_hook(monkeypatch, capsys, payload) == (None, "")
 
