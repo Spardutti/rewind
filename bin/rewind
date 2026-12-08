@@ -1,8 +1,10 @@
-#!/usr/bin/env -S python3 -I
+#!/bin/sh
+p=python3; $p -c '' 2>/dev/null || p=python
+$p -c '' 2>/dev/null || { echo 'rewind needs Python 3.12 on your PATH: https://www.python.org/downloads/' >&2; exit 1; }
+exec $p -I -c '
 import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from rewind.cli import main  # noqa: E402
-
+sys.path.insert(0, str(Path(sys.argv.pop(1)).resolve().parent.parent))
+from rewind.cli import main
 sys.exit(main())
+' "$0" "$@"
