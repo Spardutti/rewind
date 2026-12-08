@@ -58,10 +58,11 @@ def cmd_search(db, args):
 def files_line(files):
     try:
         base = os.path.commonpath(files) if len(files) > 1 else os.path.dirname(files[0])
-        names = [os.path.relpath(f, base) for f in files[:FILE_LIMIT]]
     except ValueError:  # no shared folder, e.g. files on two Windows drives
+        base = ""
+    if not base:
         return "Files: " + ", ".join(files[:FILE_LIMIT])
-    return f"Files in {base}: " + ", ".join(names)
+    return f"Files in {base}: " + ", ".join(os.path.relpath(f, base) for f in files[:FILE_LIMIT])
 
 
 def cmd_show(db, args):

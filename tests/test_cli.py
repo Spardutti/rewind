@@ -70,6 +70,11 @@ def test_show_lists_full_paths_when_files_share_no_folder(ws, cli):
     assert "\nFiles: /r/a.gd, b.gd\n" in cli("show", "ddd")
 
 
+def test_show_lists_a_lone_relative_file_without_a_folder(ws, cli):
+    ws.write("eee55555", [user("x"), assistant([tool("Edit", file_path="b.gd")])])
+    assert "\nFiles: b.gd\n" in cli("show", "eee")
+
+
 def test_show_unknown_id_says_so(ws, cli):
     assert cli("show", "zzz") == "No single chat starts with zzz.\n"
 
