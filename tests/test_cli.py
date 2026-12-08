@@ -1,7 +1,7 @@
 import os
 import tempfile
 
-from fixtures import assistant, handoff_pair, text, tool, user
+from fixtures import NOTE, assistant, handoff_pair, text, tool, user
 
 from rewind.cli import card, day, main
 from rewind.threads import Thread
@@ -87,6 +87,13 @@ def test_show_with_only_temp_files_has_no_files_line(ws, cli):
     scratch = os.path.join(tempfile.gettempdir(), "scratch", "notes.md")
     ws.write("ggg77777", [user("x"), assistant([tool("Write", file_path=scratch)])])
     assert "Files" not in cli("show", "ggg")
+
+
+def test_show_prints_at_most_three_handoff_notes(ws, cli):
+    notes = [assistant([tool("Write", file_path=f"/r/.claude/handoffs/n{i}.md", content=NOTE)],
+                       ts=f"2026-12-01T10:00:0{i}Z") for i in range(4)]
+    ws.write("hhh88888", [user("x"), *notes])
+    assert cli("show", "hhh").count("## Next step") == 3
 
 
 def test_show_unknown_id_says_so(ws, cli):
