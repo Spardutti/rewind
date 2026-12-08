@@ -90,7 +90,8 @@ def read_start(db, session):
     if not rows:
         return print("No message in that chat matches.")
     print_messages(session, rows)
-    if span(db, session, READ_START + 1, READ_START + 1):
+    after = READ_START + 1
+    if span(db, session, after, after):
         print(f"More: rewind read {cite(session, READ_START + 1)}-m{2 * READ_START}")
 
 
