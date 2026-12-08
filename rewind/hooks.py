@@ -49,7 +49,7 @@ def prompt_submit(data):
 
 def rewind_call(data):
     """A banner, so you can spot Claude using rewind among its other commands."""
-    command = str((data.get("tool_input") or {}).get("command", "")).replace("\\\n", " ")
+    command = str((data.get("tool_input") or {}).get("command")).replace("\\\n", " ")
     call = REWIND_CALL.search(command)
     if call:
         print(json.dumps({"systemMessage": f"⏪ {' '.join(call.group(1).split())[:BANNER_CHARS]}"}))
