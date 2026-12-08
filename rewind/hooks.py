@@ -2,7 +2,6 @@ import json
 import re
 import sys
 
-from .parse import clean
 from .repo import repo_of
 from .search import recent
 from .stats import log_reminder
@@ -23,6 +22,8 @@ SHELL_WORD = r"""(?!\d*[<>])(?:"[^"\n]*"|'[^'\n]*'|[^\s|;&<>()"'])+"""
 REWIND_CALL = re.compile(
     rf"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:\S*/)?(rewind(?=\s|$)(?:[ \t]+{SHELL_WORD})*)", re.M)
 BANNER_CHARS = 120
+# Claude Code's own notices; a slash command's <command-args> are the user's words and stay.
+SYSTEM_TAGS = re.compile(r"<(system-reminder|task-notification)>.*?</\1>", re.S)
 SEARCH_HINT = ('Search past sessions with: rewind search "<words>" (add --all for every repo). '
                "Cite a message as <chat>#m42 and open it with rewind read <chat>#m40-m45. "
                "rewind why <commit> finds the chat that made a commit.")
@@ -48,7 +49,7 @@ def session_start(data):
 
 
 def prompt_submit(data):
-    prompt = clean(str(data.get("prompt")))
+    prompt = SYSTEM_TAGS.sub("", str(data.get("prompt")))
     if PAST.search(prompt):
         emit("UserPromptSubmit", "The user points at earlier work. " + SEARCH_HINT)
         log_reminder(data.get("session_id"), prompt)

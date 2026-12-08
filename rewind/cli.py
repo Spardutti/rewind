@@ -78,11 +78,20 @@ def cmd_read(db, args):
     if not session:
         return print(f"No single chat starts with {prefix}.")
     if first is None and not args.words:
-        first, last = 1, READ_START
+        return read_start(db, session)
     rows = span(db, session, first, last) if first is not None else around(db, session, args.words)
     if not rows:
         return print("No message in that chat matches.")
     print_messages(session, rows)
+
+
+def read_start(db, session):
+    rows = span(db, session, 1, READ_START + 1)
+    if not rows:
+        return print("No message in that chat matches.")
+    print_messages(session, rows[:READ_START])
+    if len(rows) > READ_START:
+        print(f"More: rewind read {cite(session, READ_START + 1)}-m{2 * READ_START}")
 
 
 def print_messages(session, rows):

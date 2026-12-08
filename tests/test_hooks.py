@@ -71,8 +71,9 @@ def test_session_start_cuts_a_long_next_step(ws, monkeypatch, capsys):
     "when and why did we change twin axes", "did we finish the flying eye?",
     "check our conversations im pretty sure we want cooldown to just start",
     "search what email we were using a few days ago", "revisa lo que hicimos, creo que fue el viernes",
+    "<command-name>/plan</command-name><command-args>like we did yesterday</command-args>",
 ], ids=["te acordas", "la otra vez", "last time", "remember", "did we", "did we finish", "our conversations",
-        "days ago", "hicimos el viernes"])
+        "days ago", "hicimos el viernes", "slash command args"])
 def test_prompt_with_past_words_gets_a_search_hint(ws, monkeypatch, capsys, prompt):
     result, _ = run_hook(monkeypatch, capsys, {"hook_event_name": "UserPromptSubmit", "prompt": prompt})
     assert result == {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",

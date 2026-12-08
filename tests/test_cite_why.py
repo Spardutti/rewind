@@ -52,6 +52,12 @@ def test_read_without_words_or_range_shows_the_first_twelve(ws, cli):
     ws.write("ccc33333", [user(f"line {n}") for n in range(1, 14)])
     out = cli("read", "ccc3")
     assert (out.count("--- ccc33333#m"), "#m12 " in out, "#m13 " in out) == (12, True, False)
+    assert out.endswith("\nMore: rewind read ccc33333#m13-m24\n")
+
+
+def test_read_of_a_short_chat_has_no_more_line(ws, cli):
+    ws.write("ccc33333", [user(f"line {n}") for n in range(1, 13)])
+    assert "More:" not in cli("read", "ccc3")
 
 
 def test_read_a_range_past_the_end_says_so(ws, cli):
