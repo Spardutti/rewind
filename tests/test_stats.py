@@ -115,3 +115,48 @@ def test_lines_show_at_most_ten_misses(ws):
         stats.log_search(f"q{i}", "game", 0, datetime(2026, 12, 7, 10, i, tzinfo=timezone.utc))
     out = stats.lines(sync(), 7, TODAY)
     assert out[-11:] == ["Searches: 12, no match: 12"] + [f'  2026-12-07  game  "q{i}"' for i in range(11, 1, -1)]
+
+
+def remind(session, prompt, hour):
+    stats.log_reminder(session, prompt, datetime(2026, 12, 7, hour, tzinfo=timezone.utc))
+
+
+def test_reminders_count_those_rewind_followed_in_the_same_chat(ws):
+    ran(ws, "aaa00000", "2026-12-07T10:30:00Z", "rewind search crow")
+    ran(ws, "bbb00000", "2026-12-07T08:00:00Z", "rewind search axe")
+    remind("aaa00000", "did we fix the crow?", 10)
+    remind("bbb00000", "did we fix the axe?", 9)
+    remind("ccc00000", "did we ship?", 11)
+    assert stats.reminders(sync(), 7, TODAY) == (3, 1, [("2026-12-07", "did we ship?"), ("2026-12-07", "did we fix the axe?")])
+
+
+def test_reminders_without_a_log_are_empty(ws):
+    assert stats.reminders(sync(), 7, TODAY) == (0, 0, [])
+
+
+def test_reminders_keep_only_the_window(ws):
+    stats.log_reminder("aaa00000", "old", datetime(2026, 12, 1, 23, 59, tzinfo=timezone.utc))
+    stats.log_reminder("aaa00000", "edge", datetime(2026, 12, 2, tzinfo=timezone.utc))
+    assert stats.reminders(sync(), 6, TODAY) == (1, 0, [("2026-12-02", "edge")])
+
+
+def test_reminder_log_is_private_cut_and_redacted(ws, tmp_path):
+    remind("aaa00000", "token sk-" + "a" * 30 + " " + "x" * 200, 10)
+    row = json.loads((tmp_path / "reminders.jsonl").read_text())
+    assert row["prompt"] == ("token [REDACTED] " + "x" * 200)[:120]
+    assert oct((tmp_path / "reminders.jsonl").stat().st_mode & 0o777) == "0o600"
+
+
+def test_lines_list_the_reminders_rewind_did_not_follow(ws):
+    ran(ws, "aaa00000", "2026-12-07T10:30:00Z", "rewind search crow")
+    remind("aaa00000", "did we fix the crow?", 10)
+    remind("bbb00000", "did we ship?", 11)
+    assert stats.lines(sync(), 7, TODAY)[-2:] == ["Reminders: 2, rewind ran after: 1", '  2026-12-07  "did we ship?"']
+
+
+def test_lines_show_at_most_ten_ignored_reminders(ws):
+    ran(ws, "aaa00000", "2026-12-07T10:00:00Z", "rewind search crow")
+    for i in range(12):
+        stats.log_reminder("zzz", f"q{i}", datetime(2026, 12, 7, 10, i, tzinfo=timezone.utc))
+    out = stats.lines(sync(), 7, TODAY)
+    assert out[-11:] == ["Reminders: 12, rewind ran after: 0"] + [f'  2026-12-07  "q{i}"' for i in range(11, 1, -1)]

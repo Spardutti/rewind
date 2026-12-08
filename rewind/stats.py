@@ -4,12 +4,14 @@ import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 
+from .parse import SECRET
 from .store import db_path
 
 # A bare `rewind <cmd>` is Claude using the plugin; `./bin/rewind` or a full path is someone testing it.
 USE = re.compile(r"(?:^|[\s;&|(])rewind (search|read|why|show|recent)\b")
 KINDS = ("search", "read", "why", "show", "recent")
 MISS_LIMIT = 10
+PROMPT_CHARS = 120
 
 
 def since(days, today):
@@ -20,14 +22,42 @@ def log_path():
     return db_path().parent / "searches.jsonl"
 
 
-def log_search(query, repo, hits, now=None):
-    path = log_path()
+def reminder_path():
+    return db_path().parent / "reminders.jsonl"
+
+
+def append_private(path, row, now):
     fresh = not path.exists()
-    ts = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+    row = {"ts": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"), **row}
     with open(path, "a") as f:
-        f.write(json.dumps({"ts": ts, "repo": repo, "query": query, "hits": hits}) + "\n")
+        f.write(json.dumps(row) + "\n")
     if fresh:
         os.chmod(path, 0o600)
+
+
+def log_search(query, repo, hits, now=None):
+    append_private(log_path(), {"repo": repo, "query": query, "hits": hits}, now)
+
+
+def log_reminder(session, prompt, now=None):
+    append_private(reminder_path(), {"session": session, "prompt": SECRET.sub("[REDACTED]", prompt)[:PROMPT_CHARS]}, now)
+
+
+def rewind_followed(db, reminder):
+    rows = db.execute("SELECT text FROM messages WHERE role='command' AND session=? AND ts >= ?",
+                      (reminder["session"], reminder["ts"]))
+    return any(USE.search(text) for (text,) in rows)
+
+
+def reminders(db, days, today=None):
+    """(reminders in the window, how many rewind followed in that chat, [(day, prompt)] of the rest, newest first)."""
+    path = reminder_path()
+    if not path.exists():
+        return 0, 0, []
+    start = since(days, today)
+    rows = [r for r in map(json.loads, path.read_text().splitlines()) if r["ts"] >= start]
+    ignored = [(r["ts"][:10], r["prompt"]) for r in reversed(rows) if not rewind_followed(db, r)]
+    return len(rows), len(rows) - len(ignored), ignored
 
 
 def searches(days, today=None):
@@ -65,4 +95,8 @@ def lines(db, days, today=None):
     if count:
         out.append(f"Searches: {count}, no match: {len(misses)}")
         out += [f'  {day}  {repo or "all"}  "{query}"' for day, repo, query in misses[:MISS_LIMIT]]
+    count, followed, ignored = reminders(db, days, today)
+    if count:
+        out.append(f"Reminders: {count}, rewind ran after: {followed}")
+        out += [f'  {day}  "{prompt}"' for day, prompt in ignored[:MISS_LIMIT]]
     return out
