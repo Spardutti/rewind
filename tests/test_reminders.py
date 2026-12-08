@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 from fixtures import user
@@ -82,9 +82,9 @@ def test_reminder_counts_rewind_only_soon_after(ws, minute, followed):
 
 
 def test_reminder_log_makes_its_folder(ws, monkeypatch, tmp_path):
-    monkeypatch.setenv("REWIND_DB", str(tmp_path / "new" / "rewind.db"))
+    monkeypatch.setenv("REWIND_DB", str(tmp_path / "new" / "deeper" / "rewind.db"))
     remind("aaa00000", "did we?", 10)
-    assert (tmp_path / "new" / "reminders.jsonl").exists()
+    assert (tmp_path / "new" / "deeper" / "reminders.jsonl").exists()
 
 
 def test_reminder_without_a_chat_is_not_logged(ws, tmp_path):
@@ -95,8 +95,24 @@ def test_reminder_without_a_chat_is_not_logged(ws, tmp_path):
 def test_broken_log_lines_are_skipped(ws, tmp_path):
     remind("aaa00000", "did we?", 10)
     with open(tmp_path / "reminders.jsonl", "a") as f:
-        f.write('{"ts": "2026-12-07T10:0\n')
+        f.write('{"ts": "2026-12-07T10:0\n{"session": "no ts"}\n')
+    remind("bbb00000", "did we too?", 11)
     stats.log_search("crow", "game", 0, datetime(2026, 12, 7, tzinfo=timezone.utc))
     with open(tmp_path / "searches.jsonl", "a") as f:
         f.write("not json\n")
-    assert (stats.reminders(sync(), 7, TODAY)[0], stats.searches(7, TODAY)[0]) == (1, 1)
+    assert (stats.reminders(sync(), 7, TODAY)[0], stats.searches(7, TODAY)[0]) == (2, 1)
+
+
+def test_lines_use_the_given_day_for_every_section(ws):
+    ran(ws, "aaa00000", "2026-01-01T10:00:00Z", "rewind search crow")
+    stats.log_search("crow", "game", 0, datetime(2026, 1, 1, 10, tzinfo=timezone.utc))
+    stats.log_reminder("bbb00000", "did we ship?", datetime(2026, 1, 1, 11, tzinfo=timezone.utc))
+    assert stats.lines(sync(), 1, date(2026, 1, 1)) == [
+        "rewind use by Claude, last 1 days:",
+        "2026-01-01  search 1  read 0  why 0  show 0  recent 0  in 1 chats",
+        "Index: 1 chats.",
+        "Searches: 1, no match: 1",
+        '  2026-01-01  game  "crow"',
+        "Reminders: 1, rewind ran after: 0",
+        '  2026-01-01  "did we ship?"',
+    ]
