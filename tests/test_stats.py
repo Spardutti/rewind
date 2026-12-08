@@ -3,7 +3,7 @@ import json
 from datetime import date, datetime, timezone
 
 import pytest
-from fixtures import assistant, handoff_pair, tool, user
+from fixtures import assistant, handoff_pair, tool, unix_only, user
 
 from rewind import stats
 from rewind.sync import sync
@@ -77,6 +77,11 @@ def test_search_logs_the_words_repo_and_hit_count(ws, cli, tmp_path):
     cli("search", "hitbox")
     cli("search", "nothing", "--all")
     assert [(r["query"], r["repo"], r["hits"]) for r in logged(tmp_path)] == [("hitbox", "game", 1), ("nothing", "", 0)]
+
+
+@unix_only
+def test_search_log_is_private(ws, cli, tmp_path):
+    cli("search", "hitbox")
     assert oct((tmp_path / "searches.jsonl").stat().st_mode & 0o777) == "0o600"
 
 

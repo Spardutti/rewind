@@ -1,4 +1,3 @@
-import fcntl
 import hashlib
 import os
 import time
@@ -8,6 +7,11 @@ from . import archive
 from .parse import parse_lines
 from .repo import cached_repo
 from .store import connect, db_path, forget, save
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 HEAD_BYTES = 4096
 
@@ -74,13 +78,23 @@ def sync_archived(db, path):
     db.execute("INSERT INTO files VALUES(?,?,?,?,?)", (str(path), session, 0, 0, "archive"))
 
 
+def try_lock(file):
+    """Take the lock without waiting; False if another syncer holds it."""
+    try:
+        if os.name == "nt":
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (BlockingIOError, PermissionError):
+        return False
+    return True
+
+
 def sync(budget_seconds=None):
     """Index what changed since last time; one syncer at a time, the rest skip."""
     db = connect()
     with open(db_path().with_suffix(".lock"), "w") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+        if not try_lock(lock):
             return db
         deadline = time.monotonic() + budget_seconds if budget_seconds else None
         live = transcripts()

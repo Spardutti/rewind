@@ -4,7 +4,7 @@ import os
 import sqlite3
 import stat
 
-from fixtures import NOTE, assistant, handoff_pair, text, tool, tool_result, user
+from fixtures import NOTE, assistant, handoff_pair, text, tool, tool_result, unix_only, user
 
 from rewind import archive
 from rewind.search import search
@@ -106,6 +106,7 @@ def test_record_with_a_null_message_does_not_stop_the_archive(ws):
     assert [r["message"]["content"] for r in archived("aaa00000")] == ["after"]
 
 
+@unix_only
 def test_archive_folder_is_private(ws):
     ws.write("aaa00000", [user("crow")])
     sync()

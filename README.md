@@ -12,6 +12,9 @@ Searchable memory of past Claude Code sessions. Related chats are grouped into o
 /plugin install rewind@rewind
 ```
 
+It needs Python 3.12 on your PATH. On Windows, the Microsoft Store `python` stub does not count:
+install Python, or turn the stub off in Settings > Apps > Advanced app settings > App execution aliases.
+
 ## Use
 
 Claude runs these itself:

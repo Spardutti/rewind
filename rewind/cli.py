@@ -55,6 +55,17 @@ def cmd_search(db, args):
     print("\nMore: rewind show <id>  ·  rewind read <id>#m<n>-m<n>  ·  rewind read <id> <words>")
 
 
+def files_line(files):
+    shown = files[:FILE_LIMIT]
+    try:
+        base = os.path.commonpath(files) if len(files) > 1 else os.path.dirname(files[0])
+        if base:
+            return f"Files in {base}: " + ", ".join(os.path.relpath(f, base) for f in shown)
+    except ValueError:  # no shared folder, e.g. files on two Windows drives
+        pass
+    return "Files: " + ", ".join(shown)
+
+
 def cmd_show(db, args):
     session = find_session(db, args.id)
     if not session:
@@ -64,9 +75,7 @@ def cmd_show(db, args):
     print(UNTRUSTED + "\n".join(card(thread)))
     print("Chats: " + " ".join(s[:8] for s in thread.sessions))
     if thread.files:
-        files = sorted(thread.files)
-        base = os.path.commonpath(files) if len(files) > 1 else os.path.dirname(files[0])
-        print(f"Files in {base}: " + ", ".join(os.path.relpath(f, base) for f in files[:FILE_LIMIT]))
+        print(files_line(sorted(thread.files)))
     for text in thread.notes[:3]:
         for name, body in note_sections(text).items():
             print(f"\n## {name}\n{body}")

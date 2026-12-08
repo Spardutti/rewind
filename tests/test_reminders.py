@@ -2,7 +2,7 @@ import json
 from datetime import date, datetime, timezone
 
 import pytest
-from fixtures import user
+from fixtures import unix_only, user
 from test_stats import TODAY, ran
 
 from rewind import stats
@@ -36,6 +36,7 @@ def logged_prompt(tmp_path):
     return json.loads((tmp_path / "reminders.jsonl").read_text())["prompt"]
 
 
+@unix_only
 def test_reminder_log_is_private(ws, tmp_path):
     remind("aaa00000", "did we?", 10)
     assert oct((tmp_path / "reminders.jsonl").stat().st_mode & 0o777) == "0o600"

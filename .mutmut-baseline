@@ -2,11 +2,12 @@
 # module rewind.hooks
 # module rewind.search
 # module rewind.stats
+# module rewind.sync
 rewind.cli.x_card__mutmut_14
 rewind.cli.x_card__mutmut_15
 rewind.cli.x_card__mutmut_17
 rewind.cli.x_cmd_search__mutmut_21
-rewind.cli.x_cmd_show__mutmut_46
+rewind.cli.x_cmd_show__mutmut_31
 rewind.cli.x_cmd_why__mutmut_50
 rewind.cli.x_hit_line__mutmut_12
 rewind.cli.x_hit_line__mutmut_14
@@ -40,3 +41,32 @@ rewind.stats.x_rewind_followed__mutmut_11
 rewind.stats.x_usage__mutmut_10
 rewind.stats.x_usage_lines__mutmut_18
 rewind.stats.x_usage_lines__mutmut_19
+rewind.sync.x_index__mutmut_10
+rewind.sync.x_mtime__mutmut_1
+rewind.sync.x_read_complete_lines__mutmut_20
+rewind.sync.x_sync__mutmut_22
+rewind.sync.x_sync__mutmut_28
+rewind.sync.x_sync_archived__mutmut_28
+rewind.sync.x_sync_archived__mutmut_29
+rewind.sync.x_sync_archived__mutmut_31
+rewind.sync.x_sync_archived__mutmut_32
+rewind.sync.x_sync_archived__mutmut_33
+rewind.sync.x_sync_archived__mutmut_34
+rewind.sync.x_sync_archived__mutmut_6
+rewind.sync.x_sync_archived__mutmut_7
+rewind.sync.x_sync_file__mutmut_15
+rewind.sync.x_sync_file__mutmut_25
+rewind.sync.x_sync_file__mutmut_53
+rewind.sync.x_sync_file__mutmut_65
+rewind.sync.x_sync_file__mutmut_66
+rewind.sync.x_sync_file__mutmut_8
+rewind.sync.x_sync_file__mutmut_9
+rewind.sync.x_try_lock__mutmut_10
+rewind.sync.x_try_lock__mutmut_2
+rewind.sync.x_try_lock__mutmut_3
+rewind.sync.x_try_lock__mutmut_4
+rewind.sync.x_try_lock__mutmut_5
+rewind.sync.x_try_lock__mutmut_6
+rewind.sync.x_try_lock__mutmut_7
+rewind.sync.x_try_lock__mutmut_8
+rewind.sync.x_try_lock__mutmut_9

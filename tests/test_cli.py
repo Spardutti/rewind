@@ -1,3 +1,5 @@
+import os
+
 from fixtures import assistant, handoff_pair, text, tool, user
 
 from rewind.cli import card, day, main
@@ -51,7 +53,8 @@ def test_show_prints_chats_files_and_note_sections(ws, cli):
         "[aaa11111] Great axe hitbox  (game, 2026-12-01 → 2026-12-01, chats: 2)",
         "  PRs: me/game#7",
         "Chats: aaa11111 bbb22222",
-        "Files in /r: .claude/handoffs/2026-12-01-axe.md, src/axe.gd",
+        f"Files in {os.sep}r: " + os.path.join(".claude", "handoffs", "2026-12-01-axe.md") + ", "
+        + os.path.join("src", "axe.gd"),
         "", "## Decided", "- Hitbox on swing frame 3 — matches art",
         "", "## Next step", "Ask the user to test.",
     ]) + "\n"
@@ -60,6 +63,16 @@ def test_show_prints_chats_files_and_note_sections(ws, cli):
 def test_show_with_one_file_uses_its_folder(ws, cli):
     ws.write("ccc33333", [user("x"), assistant([tool("Edit", file_path="/r/src/a.gd")])])
     assert "Files in /r/src: a.gd\n" in cli("show", "ccc")
+
+
+def test_show_lists_full_paths_when_files_share_no_folder(ws, cli):
+    ws.write("ddd44444", [user("x"), assistant([tool("Edit", file_path="/r/a.gd"), tool("Edit", file_path="b.gd")])])
+    assert "\nFiles: /r/a.gd, b.gd\n" in cli("show", "ddd")
+
+
+def test_show_lists_a_lone_relative_file_without_a_folder(ws, cli):
+    ws.write("eee55555", [user("x"), assistant([tool("Edit", file_path="b.gd")])])
+    assert "\nFiles: b.gd\n" in cli("show", "eee")
 
 
 def test_show_unknown_id_says_so(ws, cli):
