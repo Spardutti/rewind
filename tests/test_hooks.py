@@ -78,12 +78,15 @@ def test_prompt_with_past_words_gets_a_search_hint(ws, monkeypatch, capsys, prom
 @pytest.mark.parametrize("command, shown", [
     ('rewind search "great axe"', '⏪ rewind search "great axe"'),
     ("/home/u/.claude/plugins/rewind/bin/rewind why 3c4245e", "⏪ rewind why 3c4245e"),
-    ("  rewind read e1d68893#m40-m45 | head -50", "⏪ rewind read e1d68893#m40-m45 | head -50"),
+    ("  rewind read e1d68893#m40-m45 | head -50", "⏪ rewind read e1d68893#m40-m45"),
+    ('rewind search "2026-12-07" 2>/dev/null | head -20', '⏪ rewind search "2026-12-07"'),
+    ("rewind recent > /tmp/out && echo done", "⏪ rewind recent"),
     ("cd /r && rewind recent", "⏪ rewind recent"),
     ("REWIND_DB=/x.db rewind stats", "⏪ rewind stats"),
     ("rewind", "⏪ rewind"),
     ("rewind search " + "a" * 200, "⏪ rewind search " + "a" * 106),
-], ids=["plain", "full path", "piped", "after cd", "after env var", "no args", "long"])
+], ids=["plain", "full path", "piped", "stderr dropped", "redirect then more", "after cd", "after env var",
+        "no args", "long"])
 def test_rewind_command_shows_a_banner(ws, monkeypatch, capsys, command, shown):
     payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}}
     assert run_hook(monkeypatch, capsys, payload) == ({"systemMessage": shown}, "")

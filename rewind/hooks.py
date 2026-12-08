@@ -12,8 +12,9 @@ PAST = re.compile(
     r"\b(last time|yesterday|last week|we did|we decided|already did|remember|earlier|"
     r"la otra vez|ayer|la semana pasada|ya hicimos|ya lo hicimos|decidimos|hab[ií]amos|"
     r"te acord[aá]s|record[aá]s)\b", re.I)
-# At a line start or after ; & | (, past any VAR=value, with or without a path.
-REWIND_CALL = re.compile(r"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:\S*/)?(rewind(?=\s|$).*)", re.M)
+# At a line start or after ; & | (, past any VAR=value, with or without a path; ends before a pipe or redirect.
+REWIND_CALL = re.compile(
+    r"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*(?:\S*/)?(rewind(?=\s|$)[^\n]*?)(?=\s*(?:\d*>|[|;&]|$))", re.M)
 BANNER_CHARS = 120
 SEARCH_HINT = ('Search past sessions with: rewind search "<words>" (add --all for every repo). '
                "Cite a message as <chat>#m42 and open it with rewind read <chat>#m40-m45. "
